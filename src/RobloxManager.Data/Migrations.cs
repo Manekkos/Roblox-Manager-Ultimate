@@ -146,7 +146,7 @@ public static class Migrations
             ALTER TABLE Accounts ADD COLUMN AutoReconnect INTEGER NOT NULL DEFAULT 0;
             """),
 
-        // Steam-style playtime per account and local day. Backfilled from the performance history the app already
+        // Playtime per account and local day. Backfilled from the performance history the app already
         // recorded (one sample every HistoryIntervalSeconds per instance while the app was open).
         new Migration(7, "Tiempo jugado por cuenta", """
             CREATE TABLE Playtime (
@@ -164,6 +164,50 @@ public static class Migrations
             JOIN Instances i ON i.Id = ph.InstanceId
             JOIN Accounts a ON a.Id = i.AccountId
             GROUP BY i.AccountId, Day;
+            """),
+
+        // Playtime is permanent: hours only ever accumulate. The table is rebuilt without the ON DELETE CASCADE link to
+        // Accounts (deleting an account used to delete its hours), the account's name is archived when it is removed,
+        // and triggers reject any DELETE or any UPDATE that would lower a value.
+        new Migration(8, "Horas jugadas permanentes", """
+            CREATE TABLE Playtime_v8 (
+                AccountId INTEGER NOT NULL,
+                Day       TEXT    NOT NULL,
+                Seconds   INTEGER NOT NULL DEFAULT 0 CHECK (Seconds >= 0),
+                PRIMARY KEY (AccountId, Day)
+            );
+            INSERT INTO Playtime_v8 (AccountId, Day, Seconds) SELECT AccountId, Day, Seconds FROM Playtime;
+            DROP TABLE Playtime;
+            ALTER TABLE Playtime_v8 RENAME TO Playtime;
+
+            CREATE TABLE RemovedAccounts (
+                AccountId    INTEGER PRIMARY KEY,
+                RobloxUserId INTEGER NULL,
+                Username     TEXT    NOT NULL,
+                DisplayName  TEXT    NULL,
+                Alias        TEXT    NULL,
+                AvatarPath   TEXT    NULL,
+                RemovedUtc   INTEGER NOT NULL
+            );
+
+            CREATE TRIGGER Playtime_NoDelete BEFORE DELETE ON Playtime
+            BEGIN
+                SELECT RAISE(ABORT, 'Las horas jugadas son permanentes y no se pueden borrar');
+            END;
+
+            CREATE TRIGGER Playtime_NoDecrease BEFORE UPDATE ON Playtime
+            WHEN NEW.Seconds < OLD.Seconds OR NEW.AccountId <> OLD.AccountId OR NEW.Day <> OLD.Day
+            BEGIN
+                SELECT RAISE(ABORT, 'Las horas jugadas solo pueden aumentar');
+            END;
+
+            CREATE TRIGGER Accounts_KeepPlaytimeName BEFORE DELETE ON Accounts
+            WHEN EXISTS (SELECT 1 FROM Playtime WHERE AccountId = OLD.Id)
+            BEGIN
+                INSERT OR REPLACE INTO RemovedAccounts (AccountId, RobloxUserId, Username, DisplayName, Alias, AvatarPath, RemovedUtc)
+                VALUES (OLD.Id, OLD.RobloxUserId, OLD.Username, OLD.DisplayName, OLD.Alias, OLD.AvatarCachePath,
+                        CAST((julianday('now') - 1721425.5) * 864000000000 AS INTEGER));
+            END;
             """),
     };
 }

@@ -15,7 +15,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Margin="0,0,24,0">
                     <TextBlock Text="Playtime" Style="{StaticResource TitleText}" />
-                    <TextBlock Text="Horas jugadas por todas tus cuentas, como en Steam. Se cuenta el tiempo dentro de un juego mientras la app está abierta."
+                    <TextBlock Text="Horas jugadas por todas tus cuentas. Se cuenta el tiempo dentro de un juego mientras la app está abierta y las horas se acumulan para siempre."
                                Style="{StaticResource SubtitleText}" Margin="0,4,0,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
@@ -101,6 +101,11 @@
                                                 Visibility="{Binding PlayingNow, Converter={StaticResource BoolToVis}}">
                                             <TextBlock Text="● Jugando ahora" FontSize="10.5" Foreground="{StaticResource SuccessBrush}" />
                                         </Border>
+                                        <Border Style="{StaticResource Pill}" Background="#14FFFFFF" Margin="10,0,0,0" Padding="7,1"
+                                                Visibility="{Binding IsRemoved, Converter={StaticResource BoolToVis}}"
+                                                ToolTip="Esta cuenta ya no está en el gestor, pero sus horas se conservan para siempre">
+                                            <TextBlock Text="Cuenta eliminada" FontSize="10.5" Foreground="{StaticResource TextDimBrush}" />
+                                        </Border>
                                     </StackPanel>
                                     <ProgressBar Style="{StaticResource UsageBar}" Height="6" Margin="0,8,0,0" Maximum="1" Value="{Binding Share, Mode=OneWay}" />
                                     <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,6,0,0">
@@ -130,7 +135,7 @@
             </Border>
 
             <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,14,0,0" Foreground="{StaticResource TextDimBrush}"
-                       Text="Las horas anteriores se calcularon a partir del historial de rendimiento que la app ya había guardado. Solo se mide el tiempo con la app abierta y con la cuenta asociada a su instancia (automático al pulsar «Jugar»)." />
+                       Text="Las horas nunca se borran: se acumulan para siempre, aunque borres el historial de rendimiento o elimines una cuenta del gestor. Las horas anteriores a la 1.4.0 se calcularon a partir del historial de rendimiento que la app ya había guardado. Solo se mide el tiempo con la app abierta y con la cuenta asociada a su instancia (automático al pulsar «Jugar»)." />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

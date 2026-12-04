@@ -18,18 +18,18 @@ Gestor de escritorio para Windows 10/11 (x64) que detecta las instancias de Robl
 | `tests/RobloxManager.TestHost` | Proceso auxiliar inofensivo sobre el que se prueban los límites |
 | `installer/RobloxManagerUltimate.iss` | Script de Inno Setup 6 |
 | `build.ps1` | Compila, prueba, publica y empaqueta |
-| `artifacts/` | Resultado: `RobloxManagerUltimate-Setup-1.4.4.exe`, ZIP portable y `publish/RobloxManagerUltimate.exe` |
+| `artifacts/` | Resultado: `RobloxManagerUltimate-Setup-1.4.5.exe`, ZIP portable y `publish/RobloxManagerUltimate.exe` |
 
 ## Cómo abrir la app
 
-1. Haz doble clic en `artifacts\RobloxManagerUltimate-Setup-1.4.4.exe` y sigue el asistente (no pide administrador).
+1. Haz doble clic en `artifacts\RobloxManagerUltimate-Setup-1.4.5.exe` y sigue el asistente (no pide administrador).
 2. Ábrela desde el **menú Inicio**, buscando «Roblox Manager Ultimate», o desde el acceso directo del escritorio si lo marcaste.
 
 Sin instalar: abre `artifacts\publish\RobloxManagerUltimate.exe`, o descomprime el ZIP portable en cualquier carpeta y ejecuta `RobloxManagerUltimate.exe`.
 
 ## Instalación
 
-- **Instalador:** ejecuta `artifacts\RobloxManagerUltimate-Setup-1.4.4.exe`. Por defecto instala solo para tu usuario, sin pedir permisos de administrador.
+- **Instalador:** ejecuta `artifacts\RobloxManagerUltimate-Setup-1.4.5.exe`. Por defecto instala solo para tu usuario, sin pedir permisos de administrador.
 - **Portable:** descomprime el ZIP y ejecuta `RobloxManagerUltimate.exe`.
 
 Ninguna de las dos opciones necesita tener .NET instalado (la aplicación es autocontenida).
@@ -125,8 +125,9 @@ Es la idea del «cap probe» de RobloxMultiHub (bajar el tope mientras se vigila
 - **Límites:** un intento cada 90 s y 6 por hora por cuenta. Vuelve a entrar al mismo place.
 - **«Unirse al servidor de…»** (Accounts): elige una instancia abierta, por ejemplo tu Main. Se rellenan su place y su JobId, sacados de «! Joining game '<JobId>' place <id>», para que las cuentas marcadas entren al mismo servidor.
 
-### Playtime (horas jugadas, estilo Steam)
+### Playtime (horas jugadas)
 - Cuenta el tiempo de cada cuenta **mientras su instancia está dentro de un juego** (con ventana) y la app está abierta. Las instancias que solo están en la bandeja no cuentan, y cada cuenta se cuenta una vez aunque tenga varias instancias.
+- **Las horas son permanentes:** solo se acumulan. Ni «Borrar historial» ni eliminar una cuenta del gestor las borra; la base de datos rechaza cualquier borrado o reducción (triggers de la migración v8). Una cuenta eliminada sigue en la clasificación como «Cuenta eliminada», y si vuelves a añadir el mismo usuario de Roblox recupera sus horas.
 - Se guarda por cuenta y día (tabla `Playtime`). Al instalar la 1.4.0 se calcularon las horas anteriores a partir del historial de rendimiento ya guardado.
 - Muestra el total de todas las cuentas, las últimas 2 semanas, las horas por día y la clasificación por cuenta.
 - **Compartir instantánea:** genera una imagen PNG (total, últimas 2 semanas y cada cuenta con avatar y barra), la **copia al portapapeles** para pegarla en Discord o WhatsApp con Ctrl+V y la guarda en `Imágenes\Roblox Manager Ultimate`. La opción «Ocultar nombres de usuario» deja solo alias y nombres visibles.

@@ -43,8 +43,56 @@ public sealed class PlaytimeAndDiscordTests : IDisposable
         Assert.Equal(new DateOnly(2026, 12, 4), daily[^1].Day);
         Assert.Equal(3600 + 1800 + 600, daily[^1].Seconds);
 
-        accounts.Delete(alt.Id); // ON DELETE CASCADE
-        Assert.DoesNotContain(repo.GetSummary(today), s => s.AccountId == alt.Id);
+        accounts.Delete(alt.Id); // hours are permanent: kept after removing the account
+        Assert.Equal(600, repo.GetSummary(today).Single(s => s.AccountId == alt.Id).TotalSeconds);
+    }
+
+    [Fact]
+    public void Playtime_IsPermanent_SurvivesAccountRemoval_AndCannotBeDeletedOrLowered()
+    {
+        var db = new AppDatabase(Path.Combine(_dir, "perm.db"));
+        db.MigrateOrRecover(out _);
+        var accounts = new AccountRepository(db, new ProtectedDataService());
+        var main = accounts.Insert(new Account { Username = "main", RobloxUserId = 111 });
+        var alt = accounts.Insert(new Account { Username = "alt", DisplayName = "Alt Farm", RobloxUserId = 222 });
+        var repo = new PlaytimeRepository(db);
+        var today = new DateTime(2026, 12, 4, 20, 0, 0);
+        repo.Add(new Dictionary<long, long> { [main.Id] = 7200, [alt.Id] = 3600 }, today);
+
+        // Removing an account keeps its hours and archives its name.
+        accounts.Delete(alt.Id);
+        var removed = Assert.Single(repo.GetRemovedAccounts());
+        Assert.Equal(alt.Id, removed.AccountId);
+        Assert.Equal("Alt Farm", removed.Title);
+        Assert.Equal(7200 + 3600, repo.GetSummary(today).Sum(s => s.TotalSeconds));
+
+        // The database itself refuses to delete or lower hours.
+        using (var c = db.Open())
+        {
+            Assert.ThrowsAny<Microsoft.Data.Sqlite.SqliteException>(() => c.Execute("DELETE FROM Playtime"));
+            Assert.ThrowsAny<Microsoft.Data.Sqlite.SqliteException>(() => c.Execute("UPDATE Playtime SET Seconds = 0"));
+            c.Execute("UPDATE Playtime SET Seconds = Seconds + 1 WHERE AccountId = $a", null, ("$a", main.Id)); // increasing is fine
+        }
+
+        Assert.Equal(7200 + 1 + 3600, repo.GetSummary(today).Sum(s => s.TotalSeconds));
+
+        // Ranking: the removed account keeps its own line...
+        var summary = repo.GetSummary(today).ToDictionary(s => s.AccountId);
+        var noPending = new Dictionary<long, long>();
+        var entries = PlaytimeRanking.Build(accounts.GetAll(), repo.GetRemovedAccounts(), summary, noPending);
+        Assert.Equal(2, entries.Count);
+        var orphan = Assert.Single(entries, e => e.AccountId is null);
+        Assert.Equal(("Alt Farm", 3600L), (orphan.Title, orphan.Total));
+
+        // ...and is merged back when the same Roblox user is added again.
+        var again = accounts.Insert(new Account { Username = "alt", RobloxUserId = 222 });
+        repo.Add(new Dictionary<long, long> { [again.Id] = 60 }, today);
+        summary = repo.GetSummary(today).ToDictionary(s => s.AccountId);
+        entries = PlaytimeRanking.Build(accounts.GetAll(), repo.GetRemovedAccounts(), summary, noPending);
+        Assert.Equal(2, entries.Count);
+        Assert.DoesNotContain(entries, e => e.AccountId is null);
+        Assert.Equal(3600 + 60, entries.Single(e => e.AccountId == again.Id).Total);
+        Assert.Equal(7200 + 1 + 3600 + 60, entries.Sum(e => e.Total));
     }
 
     [Fact]

@@ -455,7 +455,7 @@ public sealed partial class AccountsViewModel : ObservableObject
             return;
         }
 
-        if (!_dialogs.Confirm("Eliminar cuenta", $"¿Quitar «{item.Title}» del gestor? Se borran su sesión guardada y sus datos locales; tu cuenta de Roblox no se ve afectada.", "Eliminar", danger: true))
+        if (!_dialogs.Confirm("Eliminar cuenta", $"¿Quitar «{item.Title}» del gestor? Se borran su sesión guardada y sus datos locales (sus horas jugadas se conservan en Playtime); tu cuenta de Roblox no se ve afectada.", "Eliminar", danger: true))
         {
             return;
         }

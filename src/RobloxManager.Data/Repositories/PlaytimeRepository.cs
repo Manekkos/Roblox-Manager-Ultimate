@@ -4,7 +4,12 @@ namespace RobloxManager.Data.Repositories;
 
 public sealed record AccountPlaytime(long AccountId, long TotalSeconds, long LastTwoWeeksSeconds, DateOnly? LastPlayed);
 
-/// <summary>Steam-style playtime: seconds played per account and local day.</summary>
+public sealed record RemovedPlaytimeAccount(long AccountId, long? RobloxUserId, string Username, string? DisplayName, string? Alias)
+{
+    public string Title => string.IsNullOrWhiteSpace(Alias) ? (string.IsNullOrWhiteSpace(DisplayName) ? Username : DisplayName!) : Alias!;
+}
+
+/// <summary>Playtime: seconds played per account and local day. Permanent: rows are never deleted or reduced (enforced by triggers, migration v8).</summary>
 public sealed class PlaytimeRepository(AppDatabase db)
 {
     public static string DayKey(DateTime local) => local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -48,6 +53,20 @@ public sealed class PlaytimeRepository(AppDatabase db)
                 r.GetInt64(0), r.GetInt64(1), r.GetInt64(2),
                 DateOnly.TryParseExact(r.GetString(3), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null),
             ("$since", since));
+    }
+
+    /// <summary>Accounts removed from the manager whose hours are kept (name archived when they were deleted).</summary>
+    public List<RemovedPlaytimeAccount> GetRemovedAccounts()
+    {
+        using var c = db.Open();
+        return c.Query(
+            "SELECT AccountId, RobloxUserId, Username, DisplayName, Alias FROM RemovedAccounts",
+            r => new RemovedPlaytimeAccount(
+                r.GetInt64(0),
+                r.IsDBNull(1) ? null : r.GetInt64(1),
+                r.GetString(2),
+                r.IsDBNull(3) ? null : r.GetString(3),
+                r.IsDBNull(4) ? null : r.GetString(4)));
     }
 
     /// <summary>Total seconds per day for the last <paramref name="days"/> days (all accounts), oldest first.</summary>

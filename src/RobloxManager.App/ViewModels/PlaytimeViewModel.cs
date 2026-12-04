@@ -28,6 +28,10 @@ public sealed class PlaytimeRow
     public string LastPlayedText { get; init; } = "Nunca";
     public double Share { get; init; }
     public bool PlayingNow { get; init; }
+
+    /// <summary>The account was removed from the manager; its hours are kept.</summary>
+    public bool IsRemoved { get; init; }
+
     public int Rank { get; init; }
 }
 
@@ -43,7 +47,7 @@ public sealed class ShareCardData
     public bool HasHidden => HiddenCount > 0;
 }
 
-/// <summary>Steam-style playtime: total across all accounts, per account, last two weeks, and a shareable snapshot.</summary>
+/// <summary>Playtime: total across all accounts, per account, last two weeks, and a shareable snapshot.</summary>
 public sealed partial class PlaytimeViewModel : ObservableObject
 {
     private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-ES");
@@ -104,18 +108,8 @@ public sealed partial class PlaytimeViewModel : ObservableObject
         var pending = _tracker.PendingSeconds();
         var playing = Store.Instances.Where(i => i.StatusKey is "running" or "notresponding").Select(i => i.AccountId).OfType<long>().ToHashSet();
 
-        var rows = Store.Accounts.Select(a =>
-        {
-            summary.TryGetValue(a.Id, out var p);
-            long extra = pending.GetValueOrDefault(a.Id);
-            return new
-            {
-                Account = a,
-                Total = (p?.TotalSeconds ?? 0) + extra,
-                Recent = (p?.LastTwoWeeksSeconds ?? 0) + extra,
-                Last = playing.Contains(a.Id) ? "Jugando ahora" : p?.LastPlayed is { } d ? $"Última vez: {d:dd/MM/yyyy}" : "Sin datos todavía",
-            };
-        }).OrderByDescending(x => x.Total).ToList();
+        var rows = PlaytimeRanking.Build(Store.Accounts.ToList(), _repo.GetRemovedAccounts(), summary, pending)
+            .OrderByDescending(x => x.Total).ToList();
 
         long total = rows.Sum(r => r.Total);
         long max = Math.Max(1, rows.Count == 0 ? 1 : rows.Max(r => r.Total));
@@ -123,17 +117,19 @@ public sealed partial class PlaytimeViewModel : ObservableObject
         int rank = 1;
         foreach (var r in rows)
         {
+            bool isPlaying = r.AccountId is { } id && playing.Contains(id);
             Rows.Add(new PlaytimeRow
             {
-                AccountId = r.Account.Id,
-                Title = r.Account.Title,
-                Subtitle = "@" + r.Account.Username,
-                AvatarPath = r.Account.AvatarCachePath,
+                AccountId = r.AccountId ?? 0,
+                Title = r.Title,
+                Subtitle = "@" + r.Username,
+                AvatarPath = r.AvatarPath,
                 TotalSeconds = r.Total,
                 RecentSeconds = r.Recent,
-                LastPlayedText = r.Last,
+                LastPlayedText = isPlaying ? "Jugando ahora" : r.LastPlayed is { } d ? $"Última vez: {d:dd/MM/yyyy}" : "Sin datos todavía",
                 Share = (double)r.Total / max,
-                PlayingNow = playing.Contains(r.Account.Id),
+                PlayingNow = isPlaying,
+                IsRemoved = r.AccountId is null,
                 Rank = rank++,
             });
         }
@@ -141,7 +137,7 @@ public sealed partial class PlaytimeViewModel : ObservableObject
         TotalText = Hours(total);
         RecentText = Hours(rows.Sum(r => r.Recent));
         AccountsText = rows.Count == 1 ? "1 cuenta" : $"{rows.Count} cuentas";
-        TopText = rows.FirstOrDefault(r => r.Total > 0) is { } top ? $"La más jugada: {top.Account.Title} ({Hours(top.Total)})" : "Aún no hay horas registradas";
+        TopText = rows.FirstOrDefault(r => r.Total > 0) is { } top ? $"La más jugada: {top.Title} ({Hours(top.Total)})" : "Aún no hay horas registradas";
         DailySeries.ReplaceAll(_repo.GetDaily(DateTime.Now, 14).Select(d => d.Seconds / 3600.0));
     }
 
@@ -189,6 +185,7 @@ public sealed partial class PlaytimeViewModel : ObservableObject
             LastPlayedText = r.LastPlayedText,
             Share = r.Share,
             PlayingNow = r.PlayingNow,
+            IsRemoved = r.IsRemoved,
             Rank = r.Rank,
         }).ToList();
 

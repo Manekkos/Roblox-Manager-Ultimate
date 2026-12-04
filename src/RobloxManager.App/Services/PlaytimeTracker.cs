@@ -6,7 +6,7 @@ using RobloxManager.Data.Repositories;
 namespace RobloxManager.App.Services;
 
 /// <summary>
-/// Steam-style playtime. Every monitoring tick, each account with an instance that is in a game (has a window:
+/// Playtime tracking. Every monitoring tick, each account with an instance that is in a game (has a window:
 /// Running or Not responding) earns the elapsed time — once per account even if several instances are open.
 /// Tray-only processes do not count. Saved to the database every minute and when the app closes.
 /// Only time while this app is open can be measured.
