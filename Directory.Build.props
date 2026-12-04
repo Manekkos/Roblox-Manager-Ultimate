@@ -8,10 +8,10 @@
     <Platforms>x64</Platforms>
     <!-- Same bin\<Configuration>\ layout whether built from the .sln (Platform=x64) or per project. -->
     <AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>
-    <Version>1.4.3</Version>
+    <Version>1.4.4</Version>
     <Company>Roblox Manager Ultimate</Company>
     <Product>Roblox Manager Ultimate</Product>
-    <Copyright>Copyright Â© 2026</Copyright>
+    <Copyright>Copyright © 2026</Copyright>
     <SatelliteResourceLanguages>en;es</SatelliteResourceLanguages>
     <Deterministic>true</Deterministic>
   </PropertyGroup>

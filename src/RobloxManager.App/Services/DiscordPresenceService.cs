@@ -19,7 +19,7 @@ public sealed class DiscordPresenceService : IDisposable
     public const string OwnerCredit = "Owner: [NVS] Manekkos";
 
     /// <summary>Optional "Download" button shown on the Discord status (must be https).</summary>
-    public const string DownloadUrl = "";
+    public const string DownloadUrl = "https://github.com/Manekkos/Roblox-Manager-Ultimate/releases/latest";
 
     private readonly AppStore _store;
     private readonly PlaytimeRepository _playtime;
