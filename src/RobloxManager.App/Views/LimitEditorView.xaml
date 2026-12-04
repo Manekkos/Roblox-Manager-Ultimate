@@ -1,0 +1,146 @@
+<UserControl x:Class="RobloxManager.App.Views.LimitEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:RobloxManager.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance Type=vm:LimitEditorViewModel}">
+    <StackPanel>
+        <!-- ===== RAM in use (Working Set) — what Task Manager shows ===== -->
+        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding WorkingSetEnabled}">
+            <StackPanel>
+                <TextBlock Text="RAM máxima por instancia" FontWeight="SemiBold" />
+                <TextBlock Text="Limita la RAM en uso (la del Administrador de tareas). Roblox NO se cierra: lo que no cabe va al archivo de paginación."
+                           Style="{StaticResource MutedText}" FontSize="11" />
+            </StackPanel>
+        </CheckBox>
+        <StackPanel Visibility="{Binding WorkingSetEnabled, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="90" />
+                </Grid.ColumnDefinitions>
+                <Slider Minimum="250" Maximum="4096" Value="{Binding WorkingSetMb}" VerticalAlignment="Center" IsSnapToTickEnabled="True" TickFrequency="50" />
+                <TextBox Grid.Column="1" Margin="8,0,0,0" Text="{Binding WorkingSetMb, UpdateSourceTrigger=LostFocus, StringFormat=0}" ToolTip="MB" />
+            </Grid>
+            <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,6,0,0"
+                       Text="Una cuenta AFK suele ir bien con 600–900 MB. Usa «Calcular configuración mínima» para saber el valor exacto en tu PC." />
+        </StackPanel>
+
+        <Separator />
+
+        <!-- ===== Background light mode ===== -->
+        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding BackgroundLightMode}">
+            <StackPanel>
+                <TextBlock Text="Modo ligero en segundo plano" FontWeight="SemiBold" />
+                <TextBlock Text="Si no estás mirando esa ventana: prioridad baja + modo eficiencia de Windows y RAM liberada cada 20 s. Al enfocarla vuelve a velocidad normal."
+                           Style="{StaticResource MutedText}" FontSize="11" />
+            </StackPanel>
+        </CheckBox>
+
+        <Separator />
+
+        <!-- ===== CPU ===== -->
+        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CpuEnabled}">
+            <StackPanel>
+                <TextBlock Text="Límite de CPU (HARD_CAP)" FontWeight="SemiBold" />
+                <TextBlock Text="Job Object · CPU Rate Control · % de TODA la CPU" Style="{StaticResource MutedText}" FontSize="11" />
+            </StackPanel>
+        </CheckBox>
+        <StackPanel Visibility="{Binding CpuEnabled, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="80" />
+                </Grid.ColumnDefinitions>
+                <Slider Minimum="1" Maximum="100" Value="{Binding CpuPercent}" VerticalAlignment="Center" IsSnapToTickEnabled="True" TickFrequency="1" />
+                <TextBox Grid.Column="1" Margin="8,0,0,0" Text="{Binding CpuPercent, UpdateSourceTrigger=LostFocus, StringFormat=0.##}" />
+            </Grid>
+            <TextBlock Text="{Binding CpuEquivalentText}" Style="{StaticResource MutedText}" Margin="0,6,0,0" />
+        </StackPanel>
+
+        <Separator />
+
+        <!-- ===== Affinity ===== -->
+        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AffinityEnabled}">
+            <StackPanel>
+                <TextBlock Text="Afinidad de núcleos" FontWeight="SemiBold" />
+                <TextBlock Text="Decide en QUÉ procesadores lógicos se ejecuta; no limita el porcentaje." Style="{StaticResource MutedText}" FontSize="11" />
+            </StackPanel>
+        </CheckBox>
+        <StackPanel Visibility="{Binding AffinityEnabled, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <Button Content="Todos" Style="{StaticResource GhostButton}" Padding="8,4" Command="{Binding SelectAllCoresCommand}" CommandParameter="all" />
+                <Button Content="Mitad" Style="{StaticResource GhostButton}" Padding="8,4" Command="{Binding SelectAllCoresCommand}" CommandParameter="half" />
+                <Button Content="Pares" Style="{StaticResource GhostButton}" Padding="8,4" Command="{Binding SelectAllCoresCommand}" CommandParameter="even" />
+                <Button Content="Ninguno" Style="{StaticResource GhostButton}" Padding="8,4" Command="{Binding SelectAllCoresCommand}" CommandParameter="none" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Cores}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:CoreOption}">
+                        <CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected}" Margin="0,0,14,8" Width="74" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding AffinitySummary}" Style="{StaticResource MutedText}" />
+        </StackPanel>
+
+        <Separator />
+
+        <!-- ===== Advanced ===== -->
+        <Expander Header="Avanzado: memoria comprometida (puede cerrar Roblox)" Foreground="{StaticResource TextMutedBrush}">
+            <StackPanel Margin="0,10,0,0">
+                <Border Background="{StaticResource WarningSoftBrush}" CornerRadius="8" Padding="10,8" Margin="0,0,0,10">
+                    <TextBlock Style="{StaticResource MutedText}" Foreground="#F7C873"
+                               Text="Esto NO es la RAM del Administrador de tareas: es toda la memoria que Roblox reserva (suele ser 3–5 GB). Si pones un valor menor, sus asignaciones fallan y el juego se cierra. Para bajar la RAM usa «RAM máxima por instancia»." />
+                </Border>
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MemoryEnabled}">
+                    <StackPanel>
+                        <TextBlock Text="Límite de memoria comprometida (Private Bytes)" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                        <TextBlock Text="Job Object · JOB_OBJECT_LIMIT_PROCESS_MEMORY" Style="{StaticResource MutedText}" FontSize="11" />
+                    </StackPanel>
+                </CheckBox>
+                <StackPanel Visibility="{Binding MemoryEnabled, Converter={StaticResource BoolToVis}}" Margin="0,10,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="80" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding MemoryValue, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <ComboBox Grid.Column="1" Margin="8,0,0,0" ItemsSource="{Binding MemoryUnits}" SelectedItem="{Binding MemoryUnit}" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <RadioButton Content="Estricto (Windows lo impone)" IsChecked="{Binding IsHardMode}" />
+                        <RadioButton Content="Solo avisar" IsChecked="{Binding IsWarnMode}" Margin="18,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding JobMemoryEnabled}" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Memoria agregada del Job" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                        <TextBlock Text="JOB_OBJECT_LIMIT_JOB_MEMORY · suma de todos los procesos del Job" Style="{StaticResource MutedText}" FontSize="11" />
+                    </StackPanel>
+                </CheckBox>
+                <TextBox Margin="0,8,0,0" Text="{Binding JobMemoryMb, UpdateSourceTrigger=PropertyChanged}"
+                         Visibility="{Binding JobMemoryEnabled, Converter={StaticResource BoolToVis}}" ToolTip="MB" />
+
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IncludeChildProcesses}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Incluir procesos hijos en el Job" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                        <TextBlock Text="Desactivado: los procesos que lance Roblox salen del Job (SILENT_BREAKAWAY)." Style="{StaticResource MutedText}" FontSize="11" />
+                    </StackPanel>
+                </CheckBox>
+            </StackPanel>
+        </Expander>
+
+        <Border Background="{StaticResource DangerSoftBrush}" CornerRadius="8" Padding="10,8" Margin="0,12,0,0"
+                Visibility="{Binding ValidationError, Converter={StaticResource NullToVis}}">
+            <TextBlock Text="{Binding ValidationError}" Style="{StaticResource MutedText}" Foreground="#FF8A9C" />
+        </Border>
+    </StackPanel>
+</UserControl>

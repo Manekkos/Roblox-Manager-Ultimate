@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Harmless helper process used by the tests as a stand-in for a Roblox instance.
+       Limits are only ever applied to this process, never to third-party or system processes. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>RobloxManager.TestHost</RootNamespace>
+    <AssemblyName>RobloxManager.TestHost</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+</Project>

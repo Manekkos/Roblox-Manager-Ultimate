@@ -1,0 +1,148 @@
+<UserControl x:Class="RobloxManager.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:RobloxManager.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,6,10" MaxWidth="1100" HorizontalAlignment="Stretch">
+            <Grid Margin="0,0,0,18">
+                <StackPanel>
+                    <TextBlock Text="Settings" Style="{StaticResource TitleText}" />
+                    <TextBlock Text="Preferencias de monitorización, límites y almacenamiento." Style="{StaticResource SubtitleText}" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                    <Button Content="Restablecer" Command="{Binding ResetCommand}" Margin="0,0,8,0" />
+                    <Button Content="Guardar cambios" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />
+                </StackPanel>
+            </Grid>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,7">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="300" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Varias cuentas a la vez (multi-instancia)" Style="{StaticResource SectionText}" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MultiInstanceEnabled}" Margin="0,12,0,0"
+                                  Content="Permitir abrir varias instancias de Roblox" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Ellipse Width="8" Height="8" Fill="{Binding MultiInstanceStatusKey, Converter={StaticResource StatusToBrush}}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding MultiInstanceStatus}" Margin="8,0,0,0" TextWrapping="Wrap" MaxWidth="560" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,8,0,0"
+                                   Text="La app retiene el mutex de instancia única de Roblox (ROBLOX_singletonMutex) antes de que arranque el cliente, como otros gestores de cuentas. No inyecta nada en Roblox. Roblox no lo soporta oficialmente y una actualización del cliente puede romperlo." />
+                        <Button Content="Activar ahora" HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding ActivateMultiInstanceCommand}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Pausa entre cuentas al abrir varias (s)" Style="{StaticResource LabelText}" />
+                        <TextBox Text="{Binding LaunchDelaySeconds, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="Roblox necesita unos segundos para arrancar cada cliente. 8 s funciona bien." Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,7,0,7">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="300" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Discord" Style="{StaticResource SectionText}" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DiscordEnabled}" Margin="0,12,0,0"
+                                  Content="Mostrar «Jugando a Roblox Manager Ultimate» en mi perfil de Discord" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DiscordShowStats}" Margin="0,10,0,0"
+                                  Content="Incluir número de cuentas, instancias abiertas y horas totales" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <TextBlock Text="&#xE8BD;" Style="{StaticResource IconText}" FontSize="13" Foreground="{StaticResource InfoBrush}" />
+                            <TextBlock Text="{Binding DiscordStatus}" Margin="8,0,0,0" TextWrapping="Wrap" MaxWidth="560" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,8,0,0"
+                                   Text="Necesita la app de Discord abierta en este PC. En Discord: Ajustes → Privacidad de actividad → «Compartir mi actividad» activado." />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Application ID de Discord (avanzado)" Style="{StaticResource LabelText}" />
+                        <TextBox Text="{Binding DiscordApplicationId, UpdateSourceTrigger=PropertyChanged}" Tag="Vacío = el de la app" />
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0"
+                                   Text="Solo si quieres usar tu propia aplicación de discord.com/developers (nombre y logo propios)." />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <UniformGrid Columns="2" Margin="-7,0">
+                <Border Style="{StaticResource Card}" Margin="7">
+                    <StackPanel>
+                        <TextBlock Text="Monitorización" Style="{StaticResource SectionText}" />
+                        <TextBlock Text="Intervalo de actualización (ms)" Style="{StaticResource LabelText}" Margin="0,14,0,5" />
+                        <TextBox Text="{Binding RefreshIntervalMs, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="250–10000 ms. 1000 ms es un buen equilibrio." Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0" />
+
+                        <TextBlock Text="Ejecutables a detectar" Style="{StaticResource LabelText}" Margin="0,14,0,5" />
+                        <TextBox Text="{Binding TargetProcessNames, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="Separados por ';'. Por defecto RobloxPlayerBeta.exe." Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0" />
+
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding GpuMonitoringEnabled}" Content="Monitorizar GPU y VRAM" Margin="0,16,0,0" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding VendorGpuAdaptersEnabled}" Content="Usar adaptadores del fabricante (NVIDIA NVML) si están disponibles" Margin="0,12,0,0" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FpsMonitoringEnabled}" Content="Medir FPS con ETW (solo si la app se ejecuta como administrador)" Margin="0,12,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="7">
+                    <StackPanel>
+                        <TextBlock Text="Límites y seguridad" Style="{StaticResource SectionText}" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding RemoveLimitsOnExit}" Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Quitar los límites al cerrar la aplicación" />
+                                <TextBlock Text="Si se desactiva, los límites siguen activos mientras Roblox siga abierto, pero no podrán relajarse tras reiniciar la app (Windows solo permite endurecer Jobs anidados)."
+                                           Style="{StaticResource MutedText}" FontSize="11" />
+                            </StackPanel>
+                        </CheckBox>
+                        <TextBlock Text="Avisar cuando la memoria alcance (% del límite)" Style="{StaticResource LabelText}" Margin="0,16,0,5" />
+                        <TextBox Text="{Binding MemoryWarningPercent, UpdateSourceTrigger=PropertyChanged}" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ConfirmBeforeClosingInstances}" Content="Pedir confirmación antes de cerrar instancias" Margin="0,14,0,0" />
+                        <TextBlock Text="Place ID por defecto para «Abrir Roblox»" Style="{StaticResource LabelText}" Margin="0,16,0,5" />
+                        <TextBox Tag="Vacío = abrir roblox.com" Text="{Binding DefaultPlaceIdText, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="7">
+                    <StackPanel>
+                        <TextBlock Text="Historial de rendimiento" Style="{StaticResource SectionText}" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding HistoryEnabled}" Content="Guardar historial en la base de datos" Margin="0,14,0,0" />
+                        <TextBlock Text="Intervalo de muestreo (s)" Style="{StaticResource LabelText}" Margin="0,14,0,5" />
+                        <TextBox Text="{Binding HistoryIntervalSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="Conservar durante (días)" Style="{StaticResource LabelText}" Margin="0,14,0,5" />
+                        <TextBox Text="{Binding HistoryRetentionDays, UpdateSourceTrigger=PropertyChanged}" />
+                        <Grid Margin="0,14,0,0">
+                            <TextBlock Text="{Binding HistoryCountText}" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                            <Button Content="Borrar historial" Style="{StaticResource DangerButton}" HorizontalAlignment="Right" Command="{Binding ClearHistoryCommand}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="7">
+                    <StackPanel>
+                        <TextBlock Text="Sistema y datos" Style="{StaticResource SectionText}" />
+                        <TextBlock Text="{Binding ElevationText}" Style="{StaticResource MutedText}" Margin="0,12,0,0" />
+                        <TextBlock Text="{Binding HardwareText}" Style="{StaticResource MutedText}" Margin="0,6,0,0" />
+                        <TextBlock Text="Base de datos" Style="{StaticResource LabelText}" Margin="0,14,0,5" />
+                        <TextBlock Text="{Binding DatabaseInfo}" Style="{StaticResource MutedText}" FontSize="11.5" />
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <Button Content="Abrir carpeta de datos" Command="{Binding OpenDataFolderCommand}" Margin="0,0,8,0" />
+                            <Button Content="Abrir registros" Command="{Binding OpenLogsCommand}" />
+                        </StackPanel>
+                        <Border Background="#0FFFFFFF" CornerRadius="10" Padding="12" Margin="0,16,0,0">
+                            <TextBlock Style="{StaticResource MutedText}" FontSize="11.5"
+                                       Text="Privacidad: las sesiones de Roblox (cookie .ROBLOSECURITY) y las notas se guardan cifradas con DPAPI; solo tu usuario de Windows en este PC puede descifrarlas. La app nunca ve ni guarda contraseñas, y los registros no contienen secretos. Quien obtenga una sesión puede usar esa cuenta: no compartas la base de datos." />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

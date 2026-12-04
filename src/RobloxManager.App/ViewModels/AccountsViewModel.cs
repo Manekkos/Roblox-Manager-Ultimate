@@ -1,0 +1,512 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using RobloxManager.App.Services;
+using RobloxManager.Core.Accounts;
+using RobloxManager.Core.Models;
+using RobloxManager.Data.Repositories;
+
+namespace RobloxManager.App.ViewModels;
+
+public sealed partial class AccountItemViewModel : ObservableObject
+{
+    public AccountItemViewModel(Account model) => Model = model;
+
+    public Account Model { get; private set; }
+
+    public long Id => Model.Id;
+
+    public string Title => Model.Title;
+
+    public string Subtitle => Model.RobloxUserId is { } id ? $"@{Model.Username} · ID {id}" : $"@{Model.Username}";
+
+    public string? AvatarPath => Model.AvatarCachePath;
+
+    public bool CanLaunch => Model.HasSession;
+
+    public string SessionKey => !Model.HasSession ? "muted" : Model.SessionState == SessionState.Expired ? "error" : "ok";
+
+    public string SessionText => !Model.HasSession
+        ? "Sin sesión"
+        : Model.SessionState == SessionState.Expired ? "Sesión caducada" : "Sesión guardada";
+
+    public string LastLaunchText => Model.LastLaunchUtc is { } t ? $"Última vez: {t.ToLocalTime():dd/MM HH:mm}" : "Nunca lanzada";
+
+    public bool AutoReconnect => Model.AutoReconnect;
+
+    [ObservableProperty] private bool _isChecked;
+    [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private string _instancesText = string.Empty;
+    [ObservableProperty] private int _activeInstances;
+    [ObservableProperty] private string _profileName = "Sin perfil";
+}
+
+/// <summary>
+/// Account manager: sign in once through the official roblox.com login, keep the session (DPAPI-encrypted),
+/// and launch Roblox as any saved account — one or many at a time — with each account's RAM/CPU profile.
+/// </summary>
+public sealed partial class AccountsViewModel : ObservableObject
+{
+    private readonly AccountRepository _repo;
+    private readonly AccountLauncher _launcher;
+    private readonly InstanceService _instances;
+    private readonly DialogService _dialogs;
+    private readonly ToastService _toasts;
+
+    public AccountsViewModel(AppStore store, AccountRepository repo, AccountLauncher launcher, InstanceService instances,
+        DialogService dialogs, ToastService toasts)
+    {
+        Store = store;
+        _repo = repo;
+        _launcher = launcher;
+        _instances = instances;
+        _dialogs = dialogs;
+        _toasts = toasts;
+        store.SnapshotApplied += (_, _) => UpdateAssociations();
+    }
+
+    public AppStore Store { get; }
+
+    public ObservableCollection<AccountItemViewModel> Items { get; } = new();
+
+    public ObservableCollection<InstanceItemViewModel> SelectedInstances { get; } = new();
+
+    public bool RobloxInstalled { get; } = AccountLauncher.IsPlayerProtocolRegistered();
+
+    [ObservableProperty] private AccountItemViewModel? _selected;
+    [ObservableProperty] private bool _isEditorOpen;
+    [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private string _search = string.Empty;
+    [ObservableProperty] private string _targetText = string.Empty;
+    [ObservableProperty] private string _jobIdText = string.Empty;
+    [ObservableProperty] private string? _launchStatus;
+
+    // editor
+    [ObservableProperty] private string? _editAlias;
+    [ObservableProperty] private string? _editNotes;
+    [ObservableProperty] private string _editDefaultPlace = string.Empty;
+    [ObservableProperty] private ResourceProfile? _editProfile;
+    [ObservableProperty] private bool _editAutoReconnect;
+    [ObservableProperty] private InstanceItemViewModel? _joinFromInstance;
+    [ObservableProperty] private InstanceItemViewModel? _instanceToAssign;
+
+    public int CheckedCount => Items.Count(i => i.IsChecked);
+
+    partial void OnSelectedChanged(AccountItemViewModel? value)
+    {
+        if (value is null)
+        {
+            IsEditorOpen = false;
+            return;
+        }
+
+        EditAlias = value.Model.Alias;
+        EditNotes = value.Model.Notes;
+        EditDefaultPlace = value.Model.DefaultPlaceId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        EditAutoReconnect = value.Model.AutoReconnect;
+        EditProfile = value.Model.ProfileId is { } pid ? Store.Profiles.FirstOrDefault(p => p.Id == pid) : null;
+        IsEditorOpen = true;
+        UpdateAssociations();
+    }
+
+    partial void OnSearchChanged(string value) => Reload();
+
+    /// <summary>"Join the server of…": reads the place and JobId the chosen instance is in from its Roblox log.</summary>
+    partial void OnJoinFromInstanceChanged(InstanceItemViewModel? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        var identity = value.Identity;
+        string who = value.AccountName.StartsWith("Sin cuenta", StringComparison.Ordinal) ? value.DisplayName : value.AccountName;
+        Task.Run(() => ReconnectService.ReadCurrentServer(identity)).ContinueWith(t =>
+        {
+            if (t.Result is { } join)
+            {
+                TargetText = join.PlaceId.ToString(CultureInfo.InvariantCulture);
+                JobIdText = join.JobId;
+                LaunchStatus = $"Destino: el servidor de {who} (place {join.PlaceId}). Marca las cuentas y pulsa «Jugar con las marcadas».";
+            }
+            else
+            {
+                _toasts.Show("Servidor no encontrado", $"No se encontró en el registro de Roblox en qué servidor está {who}. Espera a que termine de entrar al juego.", ToastKind.Warning, 8);
+            }
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    public void Reload()
+    {
+        var accounts = _repo.GetAll();
+        Store.ReplaceAccounts(accounts);
+        long? selectedId = Selected?.Id;
+        var checkedIds = Items.Where(i => i.IsChecked).Select(i => i.Id).ToHashSet();
+        Items.Clear();
+        foreach (var account in accounts.Where(Matches))
+        {
+            var item = new AccountItemViewModel(account) { IsChecked = checkedIds.Contains(account.Id) };
+            item.ProfileName = account.ProfileId is { } pid && Store.Profiles.FirstOrDefault(p => p.Id == pid) is { } p ? p.Name : "Sin perfil";
+            item.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(AccountItemViewModel.IsChecked))
+                {
+                    OnPropertyChanged(nameof(CheckedCount));
+                }
+            };
+            Items.Add(item);
+        }
+
+        OnPropertyChanged(nameof(CheckedCount));
+        if (selectedId is { } id)
+        {
+            Selected = Items.FirstOrDefault(i => i.Id == id);
+        }
+
+        UpdateAssociations();
+    }
+
+    private bool Matches(Account a) =>
+        string.IsNullOrWhiteSpace(Search) ||
+        a.Username.Contains(Search, StringComparison.OrdinalIgnoreCase) ||
+        (a.Alias?.Contains(Search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+        (a.DisplayName?.Contains(Search, StringComparison.OrdinalIgnoreCase) ?? false);
+
+    private void UpdateAssociations()
+    {
+        foreach (var item in Items)
+        {
+            var active = Store.Instances.Where(i => i.AccountId == item.Id).ToList();
+            item.ActiveInstances = active.Count;
+            item.InstancesText = active.Count == 0 ? string.Empty : $"● Jugando ({active.Count})";
+        }
+
+        var current = Selected is null ? new List<InstanceItemViewModel>() : Store.Instances.Where(i => i.AccountId == Selected.Id).ToList();
+        if (!current.SequenceEqual(SelectedInstances))
+        {
+            SelectedInstances.Clear();
+            foreach (var i in current)
+            {
+                SelectedInstances.Add(i);
+            }
+        }
+    }
+
+    // ---------------- Sign in ----------------
+
+    [RelayCommand]
+    private async Task AddAccountAsync()
+    {
+        var (account, error) = await _launcher.SignInAsync();
+        if (error is not null)
+        {
+            _toasts.Show("No se guardó la cuenta", error, ToastKind.Warning, 8);
+            return;
+        }
+
+        if (account is null)
+        {
+            return; // cancelled
+        }
+
+        Reload();
+        Selected = Items.FirstOrDefault(i => i.Id == account.Id);
+        _toasts.Show("Cuenta añadida", $"{account.Title} (@{account.Username}). Ya puedes jugar sin volver a iniciar sesión.", ToastKind.Success);
+    }
+
+    [RelayCommand]
+    private async Task ReloginAsync(AccountItemViewModel? item)
+    {
+        item ??= Selected;
+        if (item is null)
+        {
+            return;
+        }
+
+        var (account, error) = await _launcher.SignInAsync(item.Model);
+        if (error is not null)
+        {
+            _toasts.Show("Cuenta distinta", error, ToastKind.Warning, 8);
+            return;
+        }
+
+        if (account is not null)
+        {
+            Reload();
+            _toasts.Show("Sesión renovada", account.Title, ToastKind.Success, 3);
+        }
+    }
+
+    [RelayCommand]
+    private async Task CheckSessionsAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            var (valid, expired) = await _launcher.ValidateSessionsAsync(Items.Select(i => i.Model).ToList());
+            Reload();
+            _toasts.Show("Sesiones comprobadas", $"{valid} válidas · {expired} caducadas", expired > 0 ? ToastKind.Warning : ToastKind.Success);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    // ---------------- Launch ----------------
+
+    private bool TryGetTarget(AccountItemViewModel item, out JoinTarget? target)
+    {
+        target = null;
+        string text = TargetText.Trim();
+        if (text.Length == 0 && item.Model.DefaultPlaceId is { } accountPlace)
+        {
+            text = accountPlace.ToString(CultureInfo.InvariantCulture);
+        }
+
+        if (text.Length == 0 && Store.Settings.DefaultPlaceId is { } defaultPlace)
+        {
+            text = defaultPlace.ToString(CultureInfo.InvariantCulture);
+        }
+
+        if (text.Length == 0)
+        {
+            return true; // no target → open the Roblox app home
+        }
+
+        target = RobloxLaunchUri.TryParseTarget(text, JobIdText);
+        if (target is null)
+        {
+            _toasts.Show("Destino no válido", "Escribe un Place ID o pega el enlace del juego (roblox.com/games/…) o de un servidor privado.", ToastKind.Warning);
+            return false;
+        }
+
+        return true;
+    }
+
+    [RelayCommand]
+    private async Task LaunchAsync(AccountItemViewModel? item)
+    {
+        item ??= Selected;
+        if (item is null || !TryGetTarget(item, out var target))
+        {
+            return;
+        }
+
+        item.IsBusy = true;
+        try
+        {
+            var result = await _launcher.LaunchAsync(item.Model, target);
+            LaunchStatus = result.Message;
+            _toasts.Show(result.Success ? "Abriendo Roblox" : "No se pudo abrir", result.Message, result.Success ? ToastKind.Success : ToastKind.Error, 8);
+            if (!result.Success)
+            {
+                Reload();
+            }
+        }
+        finally
+        {
+            item.IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task LaunchCheckedAsync()
+    {
+        var list = Items.Where(i => i.IsChecked && i.CanLaunch).ToList();
+        if (list.Count == 0)
+        {
+            _toasts.Show("Ninguna cuenta marcada", "Marca las casillas de las cuentas (con sesión guardada) que quieres abrir.", ToastKind.Info);
+            return;
+        }
+
+        IsBusy = true;
+        int ok = 0;
+        try
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                var item = list[i];
+                if (!TryGetTarget(item, out var target))
+                {
+                    return;
+                }
+
+                LaunchStatus = $"Abriendo {i + 1}/{list.Count}: {item.Title}…";
+                item.IsBusy = true;
+                var result = await _launcher.LaunchAsync(item.Model, target);
+                item.IsBusy = false;
+                if (result.Success)
+                {
+                    ok++;
+                }
+                else
+                {
+                    _toasts.Show($"{item.Title}: no se pudo abrir", result.Message, ToastKind.Error, 8);
+                }
+
+                if (i < list.Count - 1)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(Store.Settings.LaunchDelaySeconds, 2, 60)));
+                }
+            }
+
+            LaunchStatus = $"{ok} de {list.Count} cuentas lanzadas.";
+            _toasts.Show("Lanzamiento múltiple", LaunchStatus, ok == list.Count ? ToastKind.Success : ToastKind.Warning);
+        }
+        finally
+        {
+            IsBusy = false;
+            Reload();
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleCheckAll()
+    {
+        bool check = Items.Any(i => !i.IsChecked);
+        foreach (var item in Items)
+        {
+            item.IsChecked = check && item.CanLaunch;
+        }
+    }
+
+    // ---------------- Editor ----------------
+
+    [RelayCommand]
+    private void Save()
+    {
+        if (Selected is not { } item)
+        {
+            return;
+        }
+
+        long? place = null;
+        if (!string.IsNullOrWhiteSpace(EditDefaultPlace))
+        {
+            place = RobloxLaunchUri.TryParseTarget(EditDefaultPlace)?.PlaceId;
+            if (place is null)
+            {
+                _toasts.Show("Place ID no válido", "Escribe un número o pega el enlace del juego.", ToastKind.Warning);
+                return;
+            }
+        }
+
+        var account = item.Model;
+        account.Alias = string.IsNullOrWhiteSpace(EditAlias) ? null : EditAlias.Trim();
+        account.Notes = string.IsNullOrWhiteSpace(EditNotes) ? null : EditNotes;
+        account.DefaultPlaceId = place;
+        account.ProfileId = EditProfile?.Id;
+        account.AutoReconnect = EditAutoReconnect;
+        _repo.Update(account);
+        Reload();
+        _instances.RefreshNow();
+        _toasts.Show("Cuenta guardada", account.Title, ToastKind.Success, 3);
+    }
+
+    [RelayCommand]
+    private void ClearProfile() => EditProfile = null;
+
+    [RelayCommand]
+    private async Task RefreshAvatarAsync()
+    {
+        if (Selected is not { } item)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await _launcher.RefreshAvatarAsync(item.Model);
+            _repo.Update(item.Model);
+            Reload();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private void ForgetSession()
+    {
+        if (Selected is not { } item || !item.Model.HasSession)
+        {
+            return;
+        }
+
+        if (!_dialogs.Confirm("Olvidar sesión", $"Se borrará la sesión guardada de «{item.Title}». Tendrás que volver a iniciar sesión para jugar con ella.", "Olvidar sesión", danger: true))
+        {
+            return;
+        }
+
+        _repo.ClearSession(item.Id);
+        Reload();
+    }
+
+    [RelayCommand]
+    private void Delete()
+    {
+        if (Selected is not { } item)
+        {
+            return;
+        }
+
+        if (!_dialogs.Confirm("Eliminar cuenta", $"¿Quitar «{item.Title}» del gestor? Se borran su sesión guardada y sus datos locales; tu cuenta de Roblox no se ve afectada.", "Eliminar", danger: true))
+        {
+            return;
+        }
+
+        _repo.Delete(item.Id);
+        if (item.AvatarPath is { } path && File.Exists(path))
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (IOException)
+            {
+            }
+        }
+
+        Selected = null;
+        IsEditorOpen = false;
+        Reload();
+        _instances.RefreshNow();
+    }
+
+    [RelayCommand]
+    private async Task AssignInstanceAsync()
+    {
+        if (Selected is not { } account || InstanceToAssign is not { } instance)
+        {
+            return;
+        }
+
+        await _instances.AssignAccountAsync(instance, account.Id);
+        InstanceToAssign = null;
+        UpdateAssociations();
+    }
+
+    [RelayCommand]
+    private async Task UnassignInstanceAsync(InstanceItemViewModel? instance)
+    {
+        if (instance is null)
+        {
+            return;
+        }
+
+        await _instances.AssignAccountAsync(instance, null);
+        UpdateAssociations();
+    }
+
+    [RelayCommand]
+    private void CloseEditor()
+    {
+        IsEditorOpen = false;
+        Selected = null;
+    }
+}

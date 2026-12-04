@@ -1,0 +1,292 @@
+using System.Windows;
+using System.Windows.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using RobloxManager.App.Services;
+using RobloxManager.App.ViewModels;
+using RobloxManager.Core.Accounts;
+using RobloxManager.Core.Diagnostics;
+using RobloxManager.Core.Fps;
+using RobloxManager.Core.Gpu;
+using RobloxManager.Core.Limits;
+using RobloxManager.Core.Monitoring;
+using RobloxManager.Core.Processes;
+using RobloxManager.Core.Security;
+using RobloxManager.Data;
+using RobloxManager.Data.Repositories;
+
+namespace RobloxManager.App;
+
+public partial class App : Application
+{
+    private const string SingleInstanceMutexName = @"Local\RobloxManagerUltimate.SingleInstance";
+
+    private Mutex? _singleInstance;
+    private ServiceProvider? _services;
+    private ILogger<App>? _logger;
+    private bool _shutdownDone;
+
+    public static IServiceProvider Services => ((App)Current)._services!;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // Only one copy of THIS manager (unrelated to Roblox's own instances). An elevated restart waits for the old copy.
+        _singleInstance = new Mutex(false, SingleInstanceMutexName);
+        bool acquired;
+        try
+        {
+            acquired = _singleInstance.WaitOne(e.Args.Contains("--elevated") ? TimeSpan.FromSeconds(15) : TimeSpan.Zero);
+        }
+        catch (AbandonedMutexException)
+        {
+            acquired = true; // previous copy crashed
+        }
+
+        if (!acquired)
+        {
+            MessageBox.Show("Roblox Manager Ultimate ya se está ejecutando.", "Roblox Manager Ultimate", MessageBoxButton.OK, MessageBoxImage.Information);
+            _singleInstance.Dispose();
+            _singleInstance = null;
+            Shutdown(0);
+            return;
+        }
+
+        var paths = new AppPaths();
+        var fileLogger = new FileLoggerProvider(paths.LogsDirectory);
+        try
+        {
+            _services = ConfigureServices(paths, fileLogger);
+            _logger = _services.GetRequiredService<ILogger<App>>();
+            _logger.LogInformation("Inicio de Roblox Manager Ultimate {Version} (elevado: {Elevated})",
+                typeof(App).Assembly.GetName().Version, ElevationHelper.IsElevated);
+            RegisterExceptionHandlers();
+            Initialize();
+        }
+        catch (DatabaseFromNewerVersionException ex)
+        {
+            fileLogger.CreateLogger("Startup").LogWarning("Base de datos de una versión más nueva (v{Db} > v{Max}); no se toca", ex.DatabaseVersion, ex.SupportedVersion);
+            MessageBox.Show(
+                "Esta copia de Roblox Manager Ultimate es más antigua que la que guardó tus datos.\n\n" +
+                "Tus cuentas, sesiones y ajustes están a salvo y NO se han modificado. Abre la versión actualizada " +
+                "(o ejecuta el instalador más reciente) para seguir usándolos.\n\n" + ex.Message,
+                "Roblox Manager Ultimate — versión antigua", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Shutdown(2);
+        }
+        catch (Exception ex)
+        {
+            fileLogger.CreateLogger("Startup").LogCritical(ex, "Error fatal al iniciar");
+            MessageBox.Show($"No se pudo iniciar la aplicación:\n\n{ex.Message}\n\nRevisa los registros en {paths.LogsDirectory}.",
+                "Roblox Manager Ultimate", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    private static ServiceProvider ConfigureServices(AppPaths paths, FileLoggerProvider fileLogger)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging(b =>
+        {
+            b.ClearProviders();
+            b.SetMinimumLevel(LogLevel.Information);
+            b.AddProvider(fileLogger);
+        });
+
+        services.AddSingleton(paths);
+        services.AddSingleton(Current.Dispatcher);
+        services.AddSingleton(new AppDatabase(paths.DatabasePath));
+        services.AddSingleton<ProtectedDataService>();
+        services.AddSingleton<AccountRepository>();
+        services.AddSingleton<ProfileRepository>();
+        services.AddSingleton<InstanceRepository>();
+        services.AddSingleton<ResourceLimitRepository>();
+        services.AddSingleton<SettingsRepository>();
+        services.AddSingleton<PerformanceHistoryRepository>();
+        services.AddSingleton<PlaytimeRepository>();
+
+        services.AddSingleton(sp => new ResourceLimiter(sp.GetRequiredService<ILogger<ResourceLimiter>>()));
+        services.AddSingleton(sp => new GpuMonitor(sp.GetRequiredService<ILogger<GpuMonitor>>(),
+            new IGpuVendorProvider[] { new NvmlProvider(sp.GetRequiredService<ILogger<NvmlProvider>>()) }));
+        services.AddSingleton(sp => new FpsMonitor(sp.GetRequiredService<ILogger<FpsMonitor>>()));
+        services.AddSingleton(sp => new MonitoringService(
+            sp.GetRequiredService<ResourceLimiter>(), sp.GetRequiredService<GpuMonitor>(), sp.GetRequiredService<FpsMonitor>(),
+            sp.GetRequiredService<AppStore>().Settings.GetTargetProcessNames(), sp.GetRequiredService<ILogger<MonitoringService>>()));
+        services.AddSingleton(sp => new RobloxPublicApi(sp.GetRequiredService<ILogger<RobloxPublicApi>>()));
+        services.AddSingleton(sp => new RobloxSessionClient(sp.GetRequiredService<ILogger<RobloxSessionClient>>()));
+        services.AddSingleton(sp => new MultiInstanceGuard(sp.GetRequiredService<ILogger<MultiInstanceGuard>>()));
+        services.AddSingleton<AccountLauncher>();
+        services.AddSingleton<AppProfileService>();
+        services.AddSingleton<ReconnectService>();
+        services.AddSingleton<PlaytimeTracker>();
+        services.AddSingleton<DiscordPresenceService>();
+
+        services.AddSingleton<AppStore>();
+        services.AddSingleton<ToastService>();
+        services.AddSingleton<DialogService>();
+        services.AddSingleton<InstanceService>();
+        services.AddSingleton<LimitWorkflow>();
+        services.AddSingleton<MainNavigation>();
+
+        services.AddSingleton<DashboardViewModel>();
+        services.AddSingleton<AccountsViewModel>();
+        services.AddSingleton<InstancesViewModel>();
+        services.AddSingleton<ResourceManagerViewModel>();
+        services.AddSingleton<ProfilesViewModel>();
+        services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<AppAccountViewModel>();
+        services.AddSingleton<PlaytimeViewModel>();
+        services.AddSingleton<MainViewModel>();
+        services.AddSingleton<MainWindow>();
+
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+    }
+
+    private void Initialize()
+    {
+        var sp = _services!;
+        var db = sp.GetRequiredService<AppDatabase>();
+        int version = db.MigrateOrRecover(out string? backup);
+        if (backup is not null)
+        {
+            _logger!.LogWarning("Base de datos incompatible movida a {Backup}; se creó una nueva", backup);
+        }
+
+        _logger!.LogInformation("Base de datos lista: {Path} (esquema v{Version})", db.DatabasePath, version);
+
+        var store = sp.GetRequiredService<AppStore>();
+        store.Settings = sp.GetRequiredService<SettingsRepository>().Load();
+
+        // Take Roblox's singleton mutex as early as possible (before any client starts) so several accounts can play.
+        if (store.Settings.MultiInstanceEnabled)
+        {
+            sp.GetRequiredService<MultiInstanceGuard>().Enable();
+        }
+
+        CleanupWebViewProfiles(sp.GetRequiredService<AccountLauncher>().WebViewTempRoot);
+
+        // App account: if this profile was changed on another PC (or after a reinstall), bring those settings here first.
+        sp.GetRequiredService<AppProfileService>().PullIfNewer();
+
+        sp.GetRequiredService<ProfilesViewModel>().Reload(); // profiles first: account cards show their profile name
+        sp.GetRequiredService<AccountsViewModel>().Reload();
+        var settingsVm = sp.GetRequiredService<SettingsViewModel>();
+        settingsVm.Load();
+        settingsVm.ApplyRuntime(store.Settings);
+
+        var window = sp.GetRequiredService<MainWindow>();
+        MainWindow = window;
+        window.Show();
+
+        sp.GetRequiredService<InstanceService>().Start();
+        sp.GetRequiredService<ReconnectService>().Start();
+        sp.GetRequiredService<PlaytimeTracker>().Start();
+        sp.GetRequiredService<DiscordPresenceService>().Start();
+
+        if (store.Settings.MultiInstanceEnabled && sp.GetRequiredService<MultiInstanceGuard>().State == MultiInstanceState.BlockedByRunningRoblox)
+        {
+            sp.GetRequiredService<ToastService>().Show("Varias cuentas: no disponible todavía",
+                "Roblox ya estaba abierto (quizá en la bandeja del sistema). Ciérralo del todo y pulsa «Activar» en Settings para poder abrir varias cuentas a la vez.",
+                ToastKind.Warning, 14);
+        }
+
+        if (backup is not null)
+        {
+            sp.GetRequiredService<ToastService>().Show("Base de datos anterior conservada",
+                $"Se encontró una base de datos incompatible y se guardó como copia de seguridad: {System.IO.Path.GetFileName(backup)}",
+                ToastKind.Warning, 12);
+        }
+    }
+
+    /// <summary>Deletes temporary login browser profiles left behind by a previous run.</summary>
+    private static void CleanupWebViewProfiles(string root)
+    {
+        try
+        {
+            if (System.IO.Directory.Exists(root))
+            {
+                System.IO.Directory.Delete(root, recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private void RegisterExceptionHandlers()
+    {
+        DispatcherUnhandledException += (_, args) =>
+        {
+            _logger?.LogError(args.Exception, "Excepción no controlada en la interfaz");
+            args.Handled = true;
+            Services.GetService<ToastService>()?.Show("Error inesperado", args.Exception.Message, ToastKind.Error, 10);
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            _logger?.LogCritical(args.ExceptionObject as Exception, "Excepción fatal (terminando: {Terminating})", args.IsTerminating);
+            if (args.IsTerminating)
+            {
+                SafeShutdown();
+            }
+        };
+
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            _logger?.LogError(args.Exception, "Excepción de tarea no observada");
+            args.SetObserved();
+        };
+
+        Dispatcher.ShutdownStarted += (_, _) => SafeShutdown();
+    }
+
+    /// <summary>Releases native resources (Job handles, PDH, ETW session) exactly once, even on fatal errors.</summary>
+    private void SafeShutdown()
+    {
+        if (_shutdownDone || _services is null)
+        {
+            return;
+        }
+
+        _shutdownDone = true;
+        try
+        {
+            _services.GetService<InstanceService>()?.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Error quitando límites al salir");
+        }
+
+        try
+        {
+            _services.GetService<MonitoringService>()?.Dispose();
+            _services.GetService<FpsMonitor>()?.Dispose();
+            _logger?.LogInformation("Aplicación cerrada correctamente");
+            _services.Dispose();
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Error liberando recursos");
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        SafeShutdown();
+        if (_singleInstance is not null)
+        {
+            try
+            {
+                _singleInstance.ReleaseMutex();
+            }
+            catch (ApplicationException)
+            {
+            }
+
+            _singleInstance.Dispose();
+        }
+
+        base.OnExit(e);
+    }
+}

@@ -1,0 +1,348 @@
+<UserControl x:Class="RobloxManager.App.Views.ResourceManagerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:RobloxManager.App.ViewModels"
+             xmlns:views="clr-namespace:RobloxManager.App.Views"
+             xmlns:controls="clr-namespace:RobloxManager.App.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance Type=vm:ResourceManagerViewModel}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="18" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.ColumnSpan="3" Margin="0,0,0,18">
+            <TextBlock Text="Resource Manager" Style="{StaticResource TitleText}" />
+            <TextBlock Text="Límites reales con Windows Job Objects y monitorización detallada de memoria, CPU, GPU y FPS." Style="{StaticResource SubtitleText}" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <!-- Instance list -->
+        <Grid Grid.Row="1">
+            <ListBox Style="{StaticResource CardList}" ItemsSource="{Binding Store.Instances}" SelectedItem="{Binding SelectedInstance}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:InstanceItemViewModel}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Fill="{Binding StatusKey, Converter={StaticResource StatusToBrush}}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="16,3,0,0">
+                                <Run Text="PID" /> <Run Text="{Binding Pid, Mode=OneWay}" /> <Run Text="·" /> <Run Text="{Binding WorkingSetText, Mode=OneWay}" /> <Run Text="·" /> <Run Text="{Binding CpuText, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Text="● Límites activos" FontSize="11" Foreground="{StaticResource SuccessBrush}" Margin="16,3,0,0"
+                                       Visibility="{Binding HasLimits, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="Sin instancias activas." Style="{StaticResource MutedText}" Margin="4,0,0,0"
+                       Visibility="{Binding Store.Instances.Count, Converter={StaticResource InvCountToVis}}" />
+        </Grid>
+
+        <!-- Details -->
+        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" Visibility="{Binding SelectedInstance, Converter={StaticResource InvNullToVis}}" VerticalAlignment="Top">
+            <StackPanel>
+                <TextBlock Text="Selecciona una instancia" Style="{StaticResource SectionText}" />
+                <TextBlock Text="Cuando abras Roblox aparecerá en la lista de la izquierda." Style="{StaticResource MutedText}" Margin="0,6,0,0" />
+                <Separator />
+                <TextBlock Text="GPU del sistema" Style="{StaticResource SectionText}" />
+                <TextBlock Text="{Binding GpuStatusText}" Style="{StaticResource MutedText}" Margin="0,6,0,0" />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto" Visibility="{Binding SelectedInstance, Converter={StaticResource NullToVis}}">
+            <StackPanel Margin="0,0,6,10" DataContext="{Binding}">
+                <!-- Header -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="{Binding SelectedInstance.DisplayName}" Style="{StaticResource SectionText}" FontSize="18" />
+                            <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0">
+                                <Run Text="PID" /> <Run Text="{Binding SelectedInstance.Pid, Mode=OneWay}" />
+                                <Run Text="· Iniciado" /> <Run Text="{Binding SelectedInstance.StartedLocal, Mode=OneWay, StringFormat=dd/MM/yyyy HH:mm:ss}" />
+                                <Run Text="· Hilos" /> <Run Text="{Binding SelectedInstance.ThreadCount, Mode=OneWay}" />
+                                <Run Text="· Handles" /> <Run Text="{Binding SelectedInstance.HandleCount, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding SelectedInstance.ExecutablePath}" Style="{StaticResource MutedText}" FontSize="11" Foreground="{StaticResource TextDimBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="#14FFFFFF">
+                            <TextBlock FontSize="11">
+                                <Run Text="En Job:" /> <Run Text="{Binding SelectedInstance.IsInJob, Mode=OneWay, Converter={StaticResource YesNo}}" />
+                            </TextBlock>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Minimal configuration optimizer -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14" BorderBrush="#447C5CFF">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Configuración mínima recomendada" Style="{StaticResource SectionText}" />
+                                <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                                           Text="Mide cuánta RAM y CPU necesita de verdad esta instancia y busca el tope más bajo con el que no se cierra ni se congela (≈1–2 min). Deja el juego como lo usarías (p. ej. AFK) mientras mide." />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
+                                <Button Content="Liberar RAM ahora" Margin="0,0,8,0" Command="{Binding TrimNowCommand}" ToolTip="Vacía la RAM en uso (como Mem Reduct); Roblox recarga solo lo que necesita." />
+                                <Button Style="{StaticResource PrimaryButton}" Command="{Binding StartOptimizerCommand}"
+                                        Visibility="{Binding IsOptimizing, Converter={StaticResource InvBoolToVis}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE9D9;" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,8,0" />
+                                        <TextBlock Text="Calcular configuración mínima" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Content="Cancelar" Style="{StaticResource DangerButton}" Command="{Binding CancelOptimizerCommand}"
+                                        Visibility="{Binding IsOptimizing, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding OptimizerStatus, Converter={StaticResource NullToVis}}">
+                            <ProgressBar Style="{StaticResource UsageBar}" Value="{Binding OptimizerPercent, Mode=OneWay}" Height="8"
+                                         Visibility="{Binding IsOptimizing, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Text="{Binding OptimizerStatus}" Style="{StaticResource MutedText}" Margin="0,6,0,0" />
+                        </StackPanel>
+
+                        <Border Background="{StaticResource SuccessSoftBrush}" CornerRadius="10" Padding="14,12" Margin="0,12,0,0"
+                                Visibility="{Binding OptimizerSummary, Converter={StaticResource NullToVis}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding OptimizerResult.RecommendedRamMb, StringFormat={}{0} MB}" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource RamBrush}" />
+                                    <TextBlock Text="RAM por instancia" Style="{StaticResource MutedText}" VerticalAlignment="Bottom" Margin="8,0,24,5" />
+                                    <TextBlock Text="{Binding OptimizerResult.RecommendedCpuPercent, StringFormat={}{0:0.#} %}" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource CpuBrush}" />
+                                    <TextBlock Text="CPU máx." Style="{StaticResource MutedText}" VerticalAlignment="Bottom" Margin="8,0,24,5" />
+                                    <TextBlock Text="{Binding OptimizerResult.InstancesThatFit, StringFormat=≈{0}}" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource GpuBrush}" />
+                                    <TextBlock Text="instancias caben" Style="{StaticResource MutedText}" VerticalAlignment="Bottom" Margin="8,0,0,5" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding OptimizerSummary}" Style="{StaticResource MutedText}" Foreground="{StaticResource TextBrush}" Margin="0,8,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Content="Aplicar a esta instancia" Style="{StaticResource PrimaryButton}" Command="{Binding ApplyOptimizedCommand}" />
+                                    <Button Content="Guardar como perfil y aplicar a todas" Margin="8,0,0,0" Command="{Binding SaveOptimizedProfileCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <UniformGrid Columns="2" Margin="-7,0,-7,0">
+                    <!-- Memory -->
+                    <Border Style="{StaticResource Card}" Margin="7">
+                        <StackPanel>
+                            <TextBlock Text="Memoria" Style="{StaticResource SectionText}" />
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel ToolTip="Memoria residente en RAM física (incluye páginas compartidas). Windows puede recortarla.">
+                                    <TextBlock Text="RAM EN USO (Administrador de tareas)" Style="{StaticResource LabelText}" />
+                                    <TextBlock Text="{Binding SelectedInstance.WorkingSetText}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource RamBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" ToolTip="Memoria privada comprometida (commit). Es lo que limita un Job Object de forma estricta.">
+                                    <TextBlock Text="COMPROMETIDA (reservada)" Style="{StaticResource LabelText}" />
+                                    <TextBlock Text="{Binding SelectedInstance.PrivateText}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                                </StackPanel>
+                            </Grid>
+                            <controls:LineChart Series="{Binding SelectedInstance.RamSeries}" Stroke="{StaticResource RamBrush}" Height="70" Margin="0,12,0,0" />
+                            <Grid Margin="0,10,0,0">
+                                <TextBlock Text="Límite configurado" Style="{StaticResource MutedText}" />
+                                <TextBlock Text="{Binding SelectedInstance.MemoryLimitText}" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12" />
+                            </Grid>
+                            <ProgressBar Style="{StaticResource UsageBar}" Margin="0,6,0,4" Value="{Binding SelectedInstance.MemoryLimitUsagePercent, Mode=OneWay}"
+                                         Foreground="{Binding SelectedInstance.MemoryLimitUsagePercent, Converter={StaticResource PercentToBrush}, ConverterParameter=RamGradientBrush}" />
+                            <TextBlock Text="{Binding SelectedInstance.MemoryLimitUsageText}" Style="{StaticResource MutedText}" FontSize="11" />
+                            <Grid Margin="0,6,0,0">
+                                <TextBlock Text="Job (agregada)" Style="{StaticResource MutedText}" />
+                                <TextBlock Text="{Binding SelectedInstance.JobMemoryLimitText}" HorizontalAlignment="Right" FontSize="12" />
+                            </Grid>
+                            <Grid Margin="0,4,0,0">
+                                <TextBlock Text="Modo ligero en segundo plano" Style="{StaticResource MutedText}" />
+                                <TextBlock Text="{Binding SelectedInstance.LightModeText}" HorizontalAlignment="Right" FontSize="12" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- CPU -->
+                    <Border Style="{StaticResource Card}" Margin="7">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="CPU" Style="{StaticResource SectionText}" />
+                                <TextBlock Text="{Binding SelectedInstance.CpuText}" HorizontalAlignment="Right" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource CpuBrush}" />
+                            </Grid>
+                            <TextBlock Text="% del total de la máquina (todos los procesadores lógicos = 100 %), igual que el Administrador de tareas."
+                                       Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0" />
+                            <controls:LineChart Series="{Binding SelectedInstance.CpuSeries}" Stroke="{StaticResource CpuBrush}" Maximum="100" Height="96" Margin="0,12,0,0" />
+                            <Grid Margin="0,10,0,0">
+                                <TextBlock Text="Límite (HARD_CAP)" Style="{StaticResource MutedText}" />
+                                <TextBlock Text="{Binding SelectedInstance.CpuLimitText}" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12" />
+                            </Grid>
+                            <Grid Margin="0,4,0,0">
+                                <TextBlock Text="Afinidad" Style="{StaticResource MutedText}" />
+                                <TextBlock Text="{Binding SelectedInstance.AffinityText}" HorizontalAlignment="Right" FontSize="12" TextWrapping="Wrap" MaxWidth="240" TextAlignment="Right" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- GPU -->
+                    <Border Style="{StaticResource Card}" Margin="7">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="GPU y VRAM" Style="{StaticResource SectionText}" />
+                                <TextBlock Text="{Binding SelectedInstance.GpuText}" HorizontalAlignment="Right" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource GpuBrush}" />
+                            </Grid>
+                            <controls:LineChart Series="{Binding SelectedInstance.GpuSeries}" Stroke="{StaticResource GpuBrush}" Maximum="100" Height="70" Margin="0,12,0,0" />
+                            <UniformGrid Columns="3" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="MOTOR" Style="{StaticResource LabelText}" />
+                                    <TextBlock Text="{Binding SelectedInstance.GpuEngineText}" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="DEDICADA" Style="{StaticResource LabelText}" />
+                                    <TextBlock Text="{Binding SelectedInstance.DedicatedVramText}" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="COMPARTIDA" Style="{StaticResource LabelText}" />
+                                    <TextBlock Text="{Binding SelectedInstance.SharedVramText}" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </UniformGrid>
+                            <ItemsControl ItemsSource="{Binding Adapters}" Margin="0,10,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:GpuAdapterRow}">
+                                        <Border Background="#0FFFFFFF" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" />
+                                                <TextBlock Style="{StaticResource MutedText}" FontSize="11">
+                                                    <Run Text="Uso" /> <Run Text="{Binding Utilization, Mode=OneWay}" /> <Run Text="· Dedicada" />
+                                                    <Run Text="{Binding DedicatedUsed, Mode=OneWay}" /> <Run Text="/" /> <Run Text="{Binding DedicatedTotal, Mode=OneWay}" />
+                                                    <Run Text="· Compartida" /> <Run Text="{Binding Shared, Mode=OneWay}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Extra}" Style="{StaticResource MutedText}" FontSize="11" Visibility="{Binding Extra, Converter={StaticResource NullToVis}}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding GpuStatusText}" Style="{StaticResource MutedText}" FontSize="11" />
+                            <TextBlock Text="Solo monitorización: Windows no ofrece un límite de GPU por proceso y la app no muestra límites que no existen."
+                                       Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0" Foreground="{StaticResource TextDimBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- FPS -->
+                    <Border Style="{StaticResource Card}" Margin="7">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="FPS" Style="{StaticResource SectionText}" />
+                                <TextBlock Text="{Binding SelectedInstance.FpsText}" HorizontalAlignment="Right" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource FpsBrush}" />
+                            </Grid>
+                            <controls:LineChart Series="{Binding SelectedInstance.FpsSeries}" Stroke="{StaticResource FpsBrush}" Height="70" Margin="0,12,0,0" />
+                            <UniformGrid Columns="5" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="MEDIA" Style="{StaticResource LabelText}" />
+                                    <TextBlock Text="{Binding SelectedInstance.FpsAverageText}" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="MÍN" Style="{StaticResource LabelText}" />
+                                    <TextBlock Text="{Binding SelectedInstance.FpsMinText}" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="MÁX" Style="{StaticResource LabelText}" />
+                                    <TextBlock Text="{Binding SelectedInstance.FpsMaxText}" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="1 % LOW" Style="{StaticResource LabelText}" />
+                                    <TextBlock Text="{Binding SelectedInstance.FpsLowText}" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="FRAME" Style="{StaticResource LabelText}" />
+                                    <TextBlock Text="{Binding SelectedInstance.FrameTimeText}" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </UniformGrid>
+                            <TextBlock Text="{Binding SelectedInstance.FpsStatusText}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,10,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="Iniciar / detener medición" Command="{Binding ToggleFpsCommand}" Padding="12,6"
+                                        Visibility="{Binding IsElevated, Converter={StaticResource BoolToVis}}" />
+                                <Button Content="Reiniciar como administrador" Style="{StaticResource PrimaryButton}" Padding="12,6"
+                                        Command="{Binding RestartElevatedCommand}" Visibility="{Binding IsElevated, Converter={StaticResource InvBoolToVis}}" />
+                            </StackPanel>
+                            <TextBlock Text="Método: ETW (eventos Present de DXGI/D3D9), como PresentMon. Sin inyección ni hooks en Roblox."
+                                       Style="{StaticResource MutedText}" FontSize="11" Margin="0,8,0,0" Foreground="{StaticResource TextDimBrush}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Limits -->
+                <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Configurar límites" Style="{StaticResource SectionText}" />
+                            <TextBlock Text="Partir de un perfil (opcional)" Style="{StaticResource LabelText}" Margin="0,12,0,5" />
+                            <ComboBox ItemsSource="{Binding Store.Profiles}" SelectedItem="{Binding SelectedProfile}" DisplayMemberPath="Name" Margin="0,0,0,14" />
+                            <views:LimitEditorView DataContext="{Binding Editor}" />
+                            <Grid Margin="0,16,0,0">
+                                <Button Content="Quitar todos los límites" Style="{StaticResource DangerButton}" HorizontalAlignment="Left"
+                                        Command="{Binding RemoveCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource NotConverter}}" />
+                                <Button Content="Aplicar límites" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Padding="20,8"
+                                        Command="{Binding ApplyCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource NotConverter}}" />
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Resultado y diagnóstico" Style="{StaticResource SectionText}" />
+                            <Border Margin="0,12,0,0" CornerRadius="10" Padding="12,10" Background="{Binding ResultOk, Converter={StaticResource ResultBg}}"
+                                    Visibility="{Binding ResultText, Converter={StaticResource NullToVis}}">
+                                <TextBlock Text="{Binding ResultText}" Style="{StaticResource MutedText}" Foreground="{StaticResource TextBrush}" />
+                            </Border>
+                            <TextBlock Text="Aún no se han aplicado límites a esta instancia." Style="{StaticResource MutedText}" Margin="0,12,0,0"
+                                       Visibility="{Binding ResultText, Converter={StaticResource InvNullToVis}}" />
+
+                            <TextBlock Text="Historial de cambios" Style="{StaticResource LabelText}" Margin="0,18,0,6" />
+                            <ItemsControl ItemsSource="{Binding History}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:LimitHistoryRow}">
+                                        <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                            <StackPanel>
+                                                <TextBlock FontSize="12" FontWeight="SemiBold">
+                                                    <Run Text="{Binding When, Mode=OneWay}" /> <Run Text="·" /> <Run Text="{Binding Status, Mode=OneWay}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Details}" Style="{StaticResource MutedText}" FontSize="11" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Border Background="#0FFFFFFF" CornerRadius="10" Padding="12" Margin="0,16,0,0">
+                                <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" LineHeight="17">
+                                    <Run FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Text="Cómo funciona" />
+                                    <LineBreak />
+                                    <Run Text="• La instancia se asigna a un Job Object propio. Windows no permite sacar un proceso de un Job: «Quitar» deja el Job sin límites." />
+                                    <LineBreak />
+                                    <Run Text="• CPU: CpuRate = % × 100 sobre 10.000 ciclos de TODOS los procesadores lógicos (HARD_CAP)." />
+                                    <LineBreak />
+                                    <Run Text="• Afinidad elige núcleos; no reduce el porcentaje por sí misma." />
+                                    <LineBreak />
+                                    <Run Text="• Si otro programa ya puso la instancia en un Job incompatible, Windows devolverá «Acceso denegado» y se mostrará aquí." />
+                                </TextBlock>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -1,0 +1,15 @@
+bin/
+obj/
+artifacts/
+*.user
+*.suo
+.vs/
+TestResults/
+publish/
+*.db
+*.db-shm
+*.db-wal
+*.rmuprofile
+*.log
+logs/
+.claude/

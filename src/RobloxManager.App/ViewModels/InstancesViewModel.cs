@@ -1,0 +1,255 @@
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using RobloxManager.App.Services;
+using RobloxManager.Core.Models;
+using RobloxManager.Core.Processes;
+
+namespace RobloxManager.App.ViewModels;
+
+public sealed partial class InstancesViewModel : ObservableObject
+{
+    private readonly InstanceService _service;
+    private readonly LimitWorkflow _workflow;
+    private readonly DialogService _dialogs;
+    private readonly ToastService _toasts;
+    private readonly MainNavigation _navigation;
+
+    public InstancesViewModel(AppStore store, InstanceService service, LimitWorkflow workflow, DialogService dialogs,
+        ToastService toasts, MainNavigation navigation)
+    {
+        Store = store;
+        _service = service;
+        _workflow = workflow;
+        _dialogs = dialogs;
+        _toasts = toasts;
+        _navigation = navigation;
+        store.Instances.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasInstances));
+            if (ConfigItem is not null && !store.Instances.Contains(ConfigItem))
+            {
+                IsConfigOpen = false;
+                ConfigItem = null;
+            }
+        };
+    }
+
+    public AppStore Store { get; }
+
+    public LimitEditorViewModel Editor { get; } = new();
+
+    public bool HasInstances => Store.Instances.Count > 0;
+
+    public bool ProtocolRegistered { get; } = RobloxLauncher.IsRobloxProtocolRegistered();
+
+    [ObservableProperty] private string _placeIdText = string.Empty;
+    [ObservableProperty] private bool _isConfigOpen;
+    [ObservableProperty] private InstanceItemViewModel? _configItem;
+    [ObservableProperty] private ResourceProfile? _configProfile;
+    [ObservableProperty] private Account? _configAccount;
+    [ObservableProperty] private string? _configLabel;
+    [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private string? _configResultText;
+    [ObservableProperty] private bool _configResultOk;
+
+    partial void OnConfigProfileChanged(ResourceProfile? value)
+    {
+        if (value is not null)
+        {
+            Editor.LoadFromProfile(value);
+        }
+    }
+
+    [RelayCommand]
+    private void Launch()
+    {
+        long? placeId = null;
+        string text = PlaceIdText.Trim();
+        if (text.Length > 0)
+        {
+            if (!long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long id) || id <= 0)
+            {
+                _toasts.Show("Place ID no válido", "Introduce solo el número de la experiencia (p. ej. 920587237).", ToastKind.Warning);
+                return;
+            }
+
+            placeId = id;
+        }
+        else if (Store.Settings.DefaultPlaceId is { } def)
+        {
+            placeId = def;
+        }
+
+        var result = RobloxLauncher.LaunchExperience(placeId);
+        _toasts.Show(result.Success ? "Abriendo Roblox" : "No se pudo abrir", result.Message, result.Success ? ToastKind.Info : ToastKind.Error);
+    }
+
+    [RelayCommand]
+    private void OpenLogin()
+    {
+        var result = RobloxLauncher.OpenOfficialLogin();
+        _toasts.Show(result.Success ? "Login oficial" : "Error", result.Message, result.Success ? ToastKind.Info : ToastKind.Error);
+    }
+
+    [RelayCommand]
+    private void Configure(InstanceItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        ConfigItem = item;
+        ConfigProfile = null;
+        Editor.LoadFromState(item.Limits);
+        ConfigProfile = item.ProfileId is { } pid ? Store.Profiles.FirstOrDefault(p => p.Id == pid) : null;
+        if (ConfigProfile is null)
+        {
+            Editor.LoadFromState(item.Limits);
+        }
+
+        ConfigAccount = item.AccountId is { } aid ? Store.Accounts.FirstOrDefault(a => a.Id == aid) : null;
+        ConfigLabel = item.Label;
+        ConfigResultText = item.LastResultText;
+        ConfigResultOk = item.LastResultOk;
+        IsConfigOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseConfig() => IsConfigOpen = false;
+
+    [RelayCommand]
+    private async Task ApplyConfigAsync()
+    {
+        if (ConfigItem is not { } item)
+        {
+            return;
+        }
+
+        var request = Editor.BuildRequest();
+        if (request is null)
+        {
+            _toasts.Show("Revisa los valores", Editor.ValidationError ?? "Valores no válidos.", ToastKind.Warning);
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            if (item.AccountId != ConfigAccount?.Id)
+            {
+                await _service.AssignAccountAsync(item, ConfigAccount?.Id);
+            }
+
+            if (item.Label != ConfigLabel)
+            {
+                await _service.SetLabelAsync(item, ConfigLabel);
+            }
+
+            var result = await _workflow.ApplyAsync(item, request, ConfigProfile?.Id);
+            if (result is not null)
+            {
+                ConfigResultText = result.Summary;
+                ConfigResultOk = result.Success;
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task RemoveLimitsAsync(InstanceItemViewModel? item)
+    {
+        item ??= ConfigItem;
+        if (item is null)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var result = await _workflow.RemoveAsync(item);
+            if (item == ConfigItem)
+            {
+                ConfigResultText = result.Summary;
+                ConfigResultOk = result.Success;
+                Editor.Reset();
+                ConfigProfile = null;
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private void Focus(InstanceItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        if (!WindowEnumerator.Focus(item.WindowHandle))
+        {
+            _toasts.Show("Sin ventana", "La instancia no tiene una ventana visible.", ToastKind.Warning, 4);
+        }
+    }
+
+    [RelayCommand]
+    private void CloseInstance(InstanceItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        if (Store.Settings.ConfirmBeforeClosingInstances &&
+            !_dialogs.Confirm("Cerrar instancia", $"¿Cerrar {item.DisplayName} (PID {item.Pid}) de forma normal? Roblox recibirá la misma orden que al pulsar la X."))
+        {
+            return;
+        }
+
+        var result = _service.RequestClose(item);
+        _toasts.Show(result.Success ? "Cerrando" : "No se pudo cerrar", result.Message, result.Success ? ToastKind.Info : ToastKind.Warning);
+    }
+
+    [RelayCommand]
+    private void ForceClose(InstanceItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        if (!_dialogs.Confirm("Forzar cierre",
+                $"Se finalizará inmediatamente {item.DisplayName} (PID {item.Pid}) sin guardar. Úsalo solo si la instancia está bloqueada. ¿Continuar?",
+                "Forzar cierre", danger: true))
+        {
+            return;
+        }
+
+        var result = _service.ForceTerminate(item);
+        _toasts.Show(result.Success ? "Instancia finalizada" : "No se pudo finalizar", result.Message, result.Success ? ToastKind.Success : ToastKind.Error);
+    }
+
+    [RelayCommand]
+    private void OpenDetails(InstanceItemViewModel? item) => _navigation.NavigateTo(Page.ResourceManager, item);
+
+    [RelayCommand]
+    private void Optimize(InstanceItemViewModel? item)
+    {
+        if (item is not null)
+        {
+            _navigation.NavigateTo(Page.ResourceManager, new OptimizeRequest(item));
+        }
+    }
+
+    [RelayCommand]
+    private void Refresh() => _service.RefreshNow();
+}

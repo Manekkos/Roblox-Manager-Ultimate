@@ -1,0 +1,55 @@
+; Inno Setup 6 script for Roblox Manager Ultimate.
+; Built by build.ps1:  ISCC /DAppVersion=1.0.0 /DPublishDir=<publish folder> /O<output folder> RobloxManagerUltimate.iss
+
+#ifndef AppVersion
+  #define AppVersion "1.0.0"
+#endif
+#ifndef PublishDir
+  #define PublishDir "..\artifacts\publish"
+#endif
+
+#define AppName "Roblox Manager Ultimate"
+#define AppExe "RobloxManagerUltimate.exe"
+
+[Setup]
+AppId={{6F3C2B7E-8D41-4E5A-9C0B-5A1D2E7F4B90}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppVerName={#AppName} {#AppVersion}
+AppPublisher=Roblox Manager Ultimate
+DefaultDirName={autopf}\Roblox Manager Ultimate
+DefaultGroupName={#AppName}
+DisableProgramGroupPage=yes
+; Per-user install by default (no administrator rights needed); the user may choose "all users".
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.17763
+OutputBaseFilename=RobloxManagerUltimate-Setup-{#AppVersion}
+SetupIconFile=..\src\RobloxManager.App\Assets\app.ico
+UninstallDisplayIcon={app}\{#AppExe}
+Compression=lzma2/ultra64
+SolidCompression=yes
+WizardStyle=modern
+CloseApplications=yes
+RestartApplications=no
+
+[Languages]
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[Files]
+Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+
+; User data (%LOCALAPPDATA%\RobloxManagerUltimate: database, logs, avatars) is intentionally kept on uninstall.
