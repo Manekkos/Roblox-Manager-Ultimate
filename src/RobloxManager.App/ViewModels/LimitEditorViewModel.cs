@@ -71,7 +71,7 @@ public sealed partial class LimitEditorViewModel : ObservableObject
     partial void OnAffinityEnabledChanged(bool value) => OnPropertyChanged(nameof(AffinitySummary));
 
     public string CpuEquivalentText =>
-        $"{CpuPercent:0.##} % de toda la CPU ≈ {CpuPercent / 100.0 * LogicalProcessors:0.##} de {LogicalProcessors} procesadores lógicos a plena carga.";
+        L.F("{0:0.##} % de toda la CPU ≈ {1:0.##} de {2} procesadores lógicos a plena carga.", CpuPercent, CpuPercent / 100.0 * LogicalProcessors, LogicalProcessors);
 
     public string AffinitySummary
     {
@@ -79,11 +79,11 @@ public sealed partial class LimitEditorViewModel : ObservableObject
         {
             if (!AffinityEnabled)
             {
-                return "Sin restricción de afinidad.";
+                return L.T("Sin restricción de afinidad.");
             }
 
             int count = Cores.Count(c => c.IsSelected);
-            return $"{count} de {Cores.Count} procesadores lógicos seleccionados.";
+            return L.F("{0} de {1} procesadores lógicos seleccionados.", count, Cores.Count);
         }
     }
 

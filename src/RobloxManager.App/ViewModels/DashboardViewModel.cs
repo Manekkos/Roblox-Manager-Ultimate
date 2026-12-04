@@ -55,14 +55,14 @@ public sealed partial class DashboardViewModel : ObservableObject
         long ws = s.TotalWorkingSetBytes;
         long priv = s.TotalPrivateBytes;
         RamText = Format.Size(ws);
-        RamDetailText = $"En uso (Administrador de tareas) · comprometida {Format.Size(priv)}";
+        RamDetailText = L.F("En uso (Administrador de tareas) · comprometida {0}", Format.Size(priv));
         RamOfSystemPercent = s.System.TotalPhysicalBytes > 0 ? ws * 100.0 / s.System.TotalPhysicalBytes : 0;
         RamSeries.Push(ws / 1024d / 1024d);
 
         double cpu = s.TotalCpuPercent;
         CpuValue = Math.Min(100, cpu);
         CpuText = Format.Percent(cpu);
-        CpuDetailText = $"Del total de {s.System.LogicalProcessorCount} procesadores lógicos · Sistema {Format.Percent(s.System.SystemCpuPercent, "0")}";
+        CpuDetailText = L.F("Del total de {0} procesadores lógicos · Sistema {1}", s.System.LogicalProcessorCount, Format.Percent(s.System.SystemCpuPercent, "0"));
         CpuSeries.Push(cpu);
         SystemCpuSeries.Push(s.System.SystemCpuPercent ?? 0);
 
@@ -71,7 +71,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             double? robloxGpu = s.Instances.Count == 0 ? 0 : s.Instances.Max(i => i.Gpu?.UtilizationPercent ?? 0);
             GpuValue = robloxGpu ?? 0;
             GpuText = Format.Percent(robloxGpu);
-            GpuDetailText = $"GPU total del sistema: {Format.Percent(s.Gpu.TotalUtilizationPercent, "0")}";
+            GpuDetailText = L.F("GPU total del sistema: {0}", Format.Percent(s.Gpu.TotalUtilizationPercent, "0"));
             GpuSeries.Push(robloxGpu ?? 0);
 
             long dedicated = s.Instances.Sum(i => i.Gpu?.DedicatedBytes ?? 0);
@@ -79,8 +79,8 @@ public sealed partial class DashboardViewModel : ObservableObject
             VramText = hasVram ? Format.Size(dedicated) : Format.NotAvailable;
             VramPercent = s.Gpu.TotalDedicatedBytes is > 0 ? dedicated * 100.0 / s.Gpu.TotalDedicatedBytes.Value : 0;
             VramDetailText = s.Gpu.TotalDedicatedBytes is { } total
-                ? $"de {Format.Size(total)} dedicada · Sistema usa {Format.Size(s.Gpu.TotalDedicatedUsedBytes)}"
-                : "Memoria dedicada total desconocida";
+                ? L.F("de {0} dedicada · Sistema usa {1}", Format.Size(total), Format.Size(s.Gpu.TotalDedicatedUsedBytes))
+                : L.T("Memoria dedicada total desconocida");
         }
         else
         {
@@ -93,11 +93,11 @@ public sealed partial class DashboardViewModel : ObservableObject
             GpuSeries.Push(0);
         }
 
-        SystemText = $"RAM del sistema: {Format.Size(s.System.TotalPhysicalBytes - s.System.AvailablePhysicalBytes)} de {Format.Size(s.System.TotalPhysicalBytes)}";
+        SystemText = L.F("RAM del sistema: {0} de {1}", Format.Size(s.System.TotalPhysicalBytes - s.System.AvailablePhysicalBytes), Format.Size(s.System.TotalPhysicalBytes));
         FpsAvailable = s.FpsStatus.IsRunning;
         FpsStatusText = s.FpsStatus.Message;
         int limited = s.Instances.Count(i => i.Limits?.HasAnyLimit == true);
-        LimitedCountText = s.Instances.Count == 0 ? "Abre Roblox para empezar" : $"{limited} con límites activos";
+        LimitedCountText = s.Instances.Count == 0 ? L.T("Abre Roblox para empezar") : L.F("{0} con límites activos", limited);
     }
 
     [RelayCommand]

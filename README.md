@@ -6,6 +6,8 @@ Gestor de escritorio para Windows 10/11 (x64) que detecta las instancias de Robl
 
 **[⬇ Descargar la última versión (instalador para Windows)](https://github.com/Manekkos/Roblox-Manager-Ultimate/releases/latest)**
 
+> **English:** the app is available in Spanish and English. The installer asks for your language, and you can change it at any time in **Settings → Idioma · Language** (the choice is saved and used every time you open the app). [Download the latest version](https://github.com/Manekkos/Roblox-Manager-Ultimate/releases/latest).
+
 ## Contenido
 
 | Ruta | Descripción |
@@ -14,22 +16,22 @@ Gestor de escritorio para Windows 10/11 (x64) que detecta las instancias de Robl
 | `src/RobloxManager.Core` | Win32/Job Objects, detección de procesos, límites, GPU (PDH + DXGI + NVML), FPS (ETW), API pública de Roblox, DPAPI |
 | `src/RobloxManager.Data` | SQLite (Microsoft.Data.Sqlite), migraciones y repositorios |
 | `src/RobloxManager.App` | Interfaz WPF con MVVM (CommunityToolkit.Mvvm) y tema oscuro |
-| `tests/RobloxManager.Tests` | 80 pruebas automatizadas (xUnit) |
+| `tests/RobloxManager.Tests` | 86 pruebas automatizadas (xUnit) |
 | `tests/RobloxManager.TestHost` | Proceso auxiliar inofensivo sobre el que se prueban los límites |
 | `installer/RobloxManagerUltimate.iss` | Script de Inno Setup 6 |
 | `build.ps1` | Compila, prueba, publica y empaqueta |
-| `artifacts/` | Resultado: `RobloxManagerUltimate-Setup-1.4.5.exe`, ZIP portable y `publish/RobloxManagerUltimate.exe` |
+| `artifacts/` | Resultado: `RobloxManagerUltimate-Setup-1.4.6.exe`, ZIP portable y `publish/RobloxManagerUltimate.exe` |
 
 ## Cómo abrir la app
 
-1. Haz doble clic en `artifacts\RobloxManagerUltimate-Setup-1.4.5.exe` y sigue el asistente (no pide administrador).
+1. Haz doble clic en `artifacts\RobloxManagerUltimate-Setup-1.4.6.exe` y sigue el asistente (no pide administrador).
 2. Ábrela desde el **menú Inicio**, buscando «Roblox Manager Ultimate», o desde el acceso directo del escritorio si lo marcaste.
 
 Sin instalar: abre `artifacts\publish\RobloxManagerUltimate.exe`, o descomprime el ZIP portable en cualquier carpeta y ejecuta `RobloxManagerUltimate.exe`.
 
 ## Instalación
 
-- **Instalador:** ejecuta `artifacts\RobloxManagerUltimate-Setup-1.4.5.exe`. Por defecto instala solo para tu usuario, sin pedir permisos de administrador.
+- **Instalador:** ejecuta `artifacts\RobloxManagerUltimate-Setup-1.4.6.exe`. Por defecto instala solo para tu usuario, sin pedir permisos de administrador.
 - **Portable:** descomprime el ZIP y ejecuta `RobloxManagerUltimate.exe`.
 
 Ninguna de las dos opciones necesita tener .NET instalado (la aplicación es autocontenida).
@@ -149,6 +151,9 @@ Es la idea del «cap probe» de RobloxMultiHub (bajar el tope mientras se vigila
 ### Perfiles
 Hay cuatro perfiles predefinidos (Low Resources, Balanced, Performance y Custom) que se pueden editar y duplicar. También puedes crear, eliminar y asignar perfiles a una instancia o a todas. Si marcas un perfil como predeterminado, puede aplicarse automáticamente a cada instancia nueva. Todo se guarda en SQLite.
 
+### Idioma (español / English)
+Toda la interfaz está en español e inglés. El instalador pregunta el idioma y lo guarda; después se cambia en **Settings → Idioma · Language**. La elección se guarda en `HKCU\Software\RobloxManagerUltimate\Language` (`es` o `en`) y se usa cada vez que abres la app; al cambiarla, la app ofrece reiniciarse para aplicarla. Si no hay nada guardado, usa español cuando Windows está en español e inglés en cualquier otro caso. Las fechas y los números siguen el formato del idioma elegido. Una prueba automática comprueba que todos los textos de la interfaz tienen traducción.
+
 ### Base de datos
 Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de cambios), `Settings` y `PerformanceHistory`. La versión del esquema se controla con `PRAGMA user_version` y migraciones ordenadas. Si se encuentra una base de datos incompatible, se renombra a `data.backup-<fecha>.db` (nunca se borra) y se crea una nueva.
 
@@ -160,7 +165,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - Se registran las excepciones no controladas, y al salir (incluso tras un error fatal) se liberan Jobs, PDH y la sesión ETW.
 - Los registros diarios están en `logs\` y no contienen secretos.
 
-## Pruebas (80, verificadas el 04/12/2026)
+## Pruebas (86, verificadas el 04/12/2026)
 - **Detección:** identidad estable, altas y bajas, procesos protegidos y PID reutilizados.
 - **RAM en uso (estilo RobloxMultiHub):** el tope mantiene la RAM bajo el límite sin administrador mientras el proceso sigue reservando memoria; el modo ligero cambia la prioridad según el foco; el optimizador encuentra el mínimo de un «juego» que usa 300 MB y deja el proceso como estaba; la migración 5 corrige límites peligrosos.
 - **RAM:** el límite estricto bloquea las asignaciones de verdad, se puede modificar y quitar, el límite del Job funciona, se pide confirmación por debajo del uso actual, «solo avisar» no impone nada y el Working Set se reporta como no estricto.
@@ -172,6 +177,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - **Gestor de cuentas:** ticket con CSRF y rotación de sesión (servidor simulado), sesión caducada, URI de lanzamiento, intérprete de enlaces, sesión cifrada en reposo y guard de multi-instancia.
 - **App Account y registros:** cifrado (contraseña correcta, incorrecta, datos o nombre manipulados), traspaso de ajustes y perfiles a una instalación vacía sin cuentas de Roblox, sustitución conservando los ids, detección de desconexiones frente a teletransportes, lectura incremental con líneas a medias y asociación de registros por hora de inicio. Además se comprobó de punta a punta (crear, reinstalar, iniciar sesión, sincronizar entre dos PC, cerrar sesión) y sobre los registros reales.
 - **Playtime y Discord:** acumulación por cuenta y día con ventana de 2 semanas, cálculo a partir del historial (migración 7), formato de trama del IPC de Discord y JSON de la actividad (límites, solo botones https). También se probó contra el Discord real: reconoce la tubería y el saludo, y rechaza un ID ficticio.
+- **Idioma:** todos los textos de la interfaz tienen traducción al inglés con los mismos marcadores, no sobra ninguna traducción y el cambio de idioma cambia textos y formato de números.
 
 Los límites destructivos solo se prueban sobre `RobloxManager.TestHost.exe`, nunca sobre procesos de terceros ni del sistema.
 

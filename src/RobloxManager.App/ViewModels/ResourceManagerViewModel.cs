@@ -86,8 +86,8 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
     {
         SelectedInstance ??= Store.Instances.FirstOrDefault();
         GpuStatusText = s.Gpu.IsAvailable
-            ? $"Fuente: contadores de rendimiento de Windows (GPU Engine / GPU Process Memory) + DXGI. GPU total: {Format.Percent(s.Gpu.TotalUtilizationPercent, "0")}"
-            : s.Gpu.UnavailableReason ?? "GPU no disponible.";
+            ? L.F("Fuente: contadores de rendimiento de Windows (GPU Engine / GPU Process Memory) + DXGI. GPU total: {0}", Format.Percent(s.Gpu.TotalUtilizationPercent, "0"))
+            : s.Gpu.UnavailableReason ?? L.T("GPU no disponible.");
         FpsStatusText = s.FpsStatus.Message;
         FpsRunning = s.FpsStatus.IsRunning;
         FpsNeedsElevation = s.FpsStatus.State == FpsMonitorState.RequiresElevation;
@@ -99,7 +99,7 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
             Format.Size(a.DedicatedTotalBytes),
             Format.Size(a.SharedUsedBytes),
             a.VendorSource is null ? string.Empty
-                : $"{a.VendorSource}: {(a.TemperatureC is { } t ? $"{t:0} °C" : Format.NotAvailable)} · {(a.PowerWatts is { } p ? $"{p:0} W" : Format.NotAvailable)}")).ToList();
+                : string.Format(L.Culture, "{0}: {1} · {2}", a.VendorSource, (a.TemperatureC is { } t ? $"{t:0} °C" : Format.NotAvailable), (a.PowerWatts is { } p ? $"{p:0} W" : Format.NotAvailable)))).ToList();
 
         if (rows.Count != Adapters.Count || !rows.SequenceEqual(Adapters))
         {
@@ -121,12 +121,12 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
 
         foreach (var record in _service.GetLimitHistory(SelectedInstance))
         {
-            History.Add(new LimitHistoryRow(record.CreatedAtUtc.ToLocalTime().ToString("dd/MM HH:mm:ss"), record.Status switch
+            History.Add(new LimitHistoryRow(record.CreatedAtUtc.ToLocalTime().ToString(L.T("dd/MM HH:mm:ss")), record.Status switch
             {
-                LimitRecordStatus.Applied => "Aplicado",
-                LimitRecordStatus.Partial => "Parcial",
-                LimitRecordStatus.Failed => "Fallido",
-                _ => "Eliminado",
+                LimitRecordStatus.Applied => L.T("Aplicado"),
+                LimitRecordStatus.Partial => L.T("Parcial"),
+                LimitRecordStatus.Failed => L.T("Fallido"),
+                _ => L.T("Eliminado"),
             }, record.Details ?? string.Empty));
         }
     }
@@ -142,7 +142,7 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
         var request = Editor.BuildRequest();
         if (request is null)
         {
-            _toasts.Show("Revisa los valores", Editor.ValidationError ?? "Valores no válidos.", ToastKind.Warning);
+            _toasts.Show(L.T("Revisa los valores"), Editor.ValidationError ?? L.T("Valores no válidos."), ToastKind.Warning);
             return;
         }
 
@@ -210,7 +210,7 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
         OptimizerResult = null;
         OptimizerSummary = null;
         OptimizerPercent = 0;
-        OptimizerStatus = "Preparando…";
+        OptimizerStatus = L.T("Preparando…");
         _optimizerCts = new CancellationTokenSource();
         var progress = new Progress<OptimizerProgress>(p =>
         {
@@ -226,11 +226,11 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
             OptimizerResult = result.Success ? result : null;
             OptimizerStatus = result.Message;
             OptimizerSummary = result.Success
-                ? $"RAM mínima estable: {result.RecommendedRamMb} MB por instancia (usa activamente ≈{result.ActiveSetMb} MB).\n" +
-                  $"CPU medida: media {result.AverageCpuPercent:0.0} %, pico {result.PeakCpuPercent:0.0} % → tope recomendado {result.RecommendedCpuPercent:0.#} % + modo ligero en segundo plano.\n" +
-                  $"Con esa configuración tu PC puede tener ≈{result.InstancesThatFit} instancias a la vez (reservando 4 GB para Windows)."
+                ? L.F("RAM mínima estable: {0} MB por instancia (usa activamente ≈{1} MB).\n", result.RecommendedRamMb, result.ActiveSetMb) +
+                  L.F("CPU medida: media {0:0.0} %, pico {1:0.0} % → tope recomendado {2:0.#} % + modo ligero en segundo plano.\n", result.AverageCpuPercent, result.PeakCpuPercent, result.RecommendedCpuPercent) +
+                  L.F("Con esa configuración tu PC puede tener ≈{0} instancias a la vez (reservando 4 GB para Windows).", result.InstancesThatFit)
                 : null;
-            _toasts.Show(result.Success ? "Configuración mínima calculada" : "No se pudo calcular", result.Message,
+            _toasts.Show(result.Success ? L.T("Configuración mínima calculada") : L.T("No se pudo calcular"), result.Message,
                 result.Success ? ToastKind.Success : ToastKind.Warning, 10);
         }
         finally
@@ -272,9 +272,11 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
             return;
         }
 
-        const string name = "Óptimo (calculado)";
+        string spanishName = L.N("Óptimo (calculado)");
+        string name = L.T(spanishName);
         var profile = optimized.ToProfile(name);
-        var existing = _profiles.GetAll().FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        var names = L.Variants(spanishName); // the profile may have been created while the app was in the other language
+        var existing = _profiles.GetAll().FirstOrDefault(p => names.Contains(p.Name, StringComparer.OrdinalIgnoreCase));
         if (existing is not null)
         {
             profile.Id = existing.Id;
@@ -298,7 +300,7 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
             }
         }
 
-        _toasts.Show("Perfil «Óptimo (calculado)» guardado", $"Aplicado a {applied} de {Store.Instances.Count} instancias. Asígnalo a tus cuentas en Accounts para que se aplique al pulsar Jugar.",
+        _toasts.Show(L.T("Perfil «Óptimo (calculado)» guardado"), L.F("Aplicado a {0} de {1} instancias. Asígnalo a tus cuentas en Accounts para que se aplique al pulsar Jugar.", applied, Store.Instances.Count),
             ToastKind.Success, 10);
     }
 
@@ -311,7 +313,7 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
         }
 
         var r = ResourceLimiter.TrimNow(item.Identity);
-        _toasts.Show(r.Success ? "RAM liberada" : "No se pudo liberar", r.Success ? $"{item.DisplayName}: las páginas pasan a memoria en espera; Roblox recarga solo lo que use." : r.Message,
+        _toasts.Show(r.Success ? L.T("RAM liberada") : L.T("No se pudo liberar"), r.Success ? L.F("{0}: las páginas pasan a memoria en espera; Roblox recarga solo lo que use.", item.DisplayName) : r.Message,
             r.Success ? ToastKind.Success : ToastKind.Warning, 5);
     }
 
@@ -327,7 +329,7 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
             bool ok = await Task.Run(_monitor.Fps.Start);
             if (!ok)
             {
-                _toasts.Show("FPS no disponible", _monitor.Fps.Status.Message, ToastKind.Warning, 8);
+                _toasts.Show(L.T("FPS no disponible"), _monitor.Fps.Status.Message, ToastKind.Warning, 8);
             }
         }
 
@@ -338,9 +340,9 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
     [RelayCommand]
     private void RestartElevated()
     {
-        if (!_dialogs.Confirm("Reiniciar como administrador",
-                "La medición de FPS mediante ETW requiere privilegios de administrador. Se abrirá una nueva ventana elevada (UAC) y esta se cerrará. Los límites aplicados se gestionarán según tu configuración de salida.",
-                "Reiniciar"))
+        if (!_dialogs.Confirm(L.T("Reiniciar como administrador"),
+                L.T("La medición de FPS mediante ETW requiere privilegios de administrador. Se abrirá una nueva ventana elevada (UAC) y esta se cerrará. Los límites aplicados se gestionarán según tu configuración de salida."),
+                L.T("Reiniciar")))
         {
             return;
         }
@@ -351,7 +353,7 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
         }
         else
         {
-            _toasts.Show("Cancelado", "No se concedió la elevación.", ToastKind.Info);
+            _toasts.Show(L.T("Cancelado"), L.T("No se concedió la elevación."), ToastKind.Info);
         }
     }
 }

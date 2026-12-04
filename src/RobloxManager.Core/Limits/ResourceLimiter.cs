@@ -27,15 +27,15 @@ public sealed class ResourceLimiter : IDisposable
         NativeMethods.PROCESS_SET_QUOTA | NativeMethods.PROCESS_TERMINATE | NativeMethods.PROCESS_SET_INFORMATION |
         NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION;
 
-    private const string OpMemory = "Memoria comprometida (proceso)";
-    private const string OpMemoryWarn = "Memoria (solo aviso)";
-    private const string OpJobMemory = "Memoria agregada del Job";
-    private const string OpWorkingSet = "RAM en uso máxima (Working Set)";
-    private const string OpLightMode = "Modo ligero en segundo plano";
+    private static string OpMemory => L.T("Memoria comprometida (proceso)");
+    private static string OpMemoryWarn => L.T("Memoria (solo aviso)");
+    private static string OpJobMemory => L.T("Memoria agregada del Job");
+    private static string OpWorkingSet => L.T("RAM en uso máxima (Working Set)");
+    private static string OpLightMode => L.T("Modo ligero en segundo plano");
     private static readonly nint MinimumWorkingSetCapBytes = 1024 * 1024;
-    private const string OpCpu = "CPU (HARD_CAP)";
-    private const string OpAffinity = "Afinidad de CPU";
-    private const string OpJob = "Job Object";
+    private static string OpCpu => L.T("CPU (HARD_CAP)");
+    private static string OpAffinity => L.T("Afinidad de CPU");
+    private static string OpJob => L.T("Job Object");
     private const int ErrorPrivilegeNotHeld = 1314;
 
     private readonly object _gate = new();
@@ -80,22 +80,22 @@ public sealed class ResourceLimiter : IDisposable
     {
         if (request.CpuRatePercent is { } cpu && (double.IsNaN(cpu) || cpu < 0.01 || cpu > 100))
         {
-            return "El límite de CPU debe estar entre 0,01 % y 100 %.";
+            return L.T("El límite de CPU debe estar entre 0,01 % y 100 %.");
         }
 
         if (request.ProcessMemoryLimitBytes is { } mem && mem < MinimumHardMemoryBytes)
         {
-            return $"El límite de memoria debe ser de al menos {MinimumHardMemoryBytes / 1024 / 1024} MB.";
+            return L.F("El límite de memoria debe ser de al menos {0} MB.", MinimumHardMemoryBytes / 1024 / 1024);
         }
 
         if (request.JobMemoryLimitBytes is { } job && job < MinimumHardMemoryBytes)
         {
-            return $"El límite de memoria del Job debe ser de al menos {MinimumHardMemoryBytes / 1024 / 1024} MB.";
+            return L.F("El límite de memoria del Job debe ser de al menos {0} MB.", MinimumHardMemoryBytes / 1024 / 1024);
         }
 
         if (request.WorkingSetMaxBytes is { } ws && ws < MinimumWorkingSetMaxBytes)
         {
-            return $"El Working Set máximo debe ser de al menos {MinimumWorkingSetMaxBytes / 1024 / 1024} MB.";
+            return L.F("El Working Set máximo debe ser de al menos {0} MB.", MinimumWorkingSetMaxBytes / 1024 / 1024);
         }
 
         if (request.AffinityMask is { } mask)
@@ -103,12 +103,12 @@ public sealed class ResourceLimiter : IDisposable
             ulong system = ProcessHelpers.SystemAffinityMask;
             if (mask == 0)
             {
-                return "La afinidad debe incluir al menos un procesador lógico.";
+                return L.T("La afinidad debe incluir al menos un procesador lógico.");
             }
 
             if ((mask & ~system) != 0)
             {
-                return "La afinidad incluye procesadores que no existen o no están disponibles.";
+                return L.T("La afinidad incluye procesadores que no existen o no están disponibles.");
             }
         }
 
@@ -121,12 +121,12 @@ public sealed class ResourceLimiter : IDisposable
 
         if (ProcessGuard.IsProtected(identity, out string reason))
         {
-            return LimitApplyResult.Failure("Validación", reason);
+            return LimitApplyResult.Failure(L.T("Validación"), reason);
         }
 
         if (Validate(request) is { } validationError)
         {
-            return LimitApplyResult.Failure("Validación", validationError);
+            return LimitApplyResult.Failure(L.T("Validación"), validationError);
         }
 
         if (request.HasHardMemoryLimit && !request.AllowBelowCurrentUsage && currentPrivateBytes is { } used &&
@@ -135,8 +135,8 @@ public sealed class ResourceLimiter : IDisposable
             return new LimitApplyResult
             {
                 ConfirmationRequired =
-                    $"El límite ({request.ProcessMemoryLimitBytes / 1024 / 1024} MB) es inferior a la memoria comprometida actual " +
-                    $"({used / 1024 / 1024} MB). Las nuevas asignaciones de Roblox fallarán y el cliente podría cerrarse. ¿Aplicar igualmente?",
+                    L.F("El límite ({0} MB) es inferior a la memoria comprometida actual ", request.ProcessMemoryLimitBytes / 1024 / 1024) +
+                    L.F("({0} MB). Las nuevas asignaciones de Roblox fallarán y el cliente podría cerrarse. ¿Aplicar igualmente?", used / 1024 / 1024),
             };
         }
 
@@ -149,11 +149,11 @@ public sealed class ResourceLimiter : IDisposable
             }
             catch (Win32Exception ex)
             {
-                return LimitApplyResult.Failure("Abrir proceso", ProcessHelpers.DescribeWin32Error(ex.NativeErrorCode), ex.NativeErrorCode);
+                return LimitApplyResult.Failure(L.T("Abrir proceso"), ProcessHelpers.DescribeWin32Error(ex.NativeErrorCode), ex.NativeErrorCode);
             }
             catch (InvalidOperationException ex)
             {
-                return LimitApplyResult.Failure("Verificar identidad", ex.Message);
+                return LimitApplyResult.Failure(L.T("Verificar identidad"), ex.Message);
             }
 
             using (process)
@@ -183,7 +183,7 @@ public sealed class ResourceLimiter : IDisposable
 
         if (request.MemoryMode == MemoryLimitMode.WarnOnly && request.ProcessMemoryLimitBytes is { } warn)
         {
-            result.Add(OpMemoryWarn, true, $"{warn / 1024 / 1024} MB — no se impone en Windows; solo se avisará al superarlo.");
+            result.Add(OpMemoryWarn, true, L.F("{0} MB — no se impone en Windows; solo se avisará al superarlo.", warn / 1024 / 1024));
         }
 
         if (entry.Job is null && !needsJob)
@@ -207,13 +207,13 @@ public sealed class ResourceLimiter : IDisposable
                 }
 
                 entry.Job = job;
-                result.Add(OpJob, true, "Instancia asignada a un Job Object dedicado.");
+                result.Add(OpJob, true, L.T("Instancia asignada a un Job Object dedicado."));
             }
             catch (Win32Exception ex)
             {
-                string message = "No se pudo asignar la instancia a un Job: " + ProcessHelpers.DescribeWin32Error(ex.NativeErrorCode);
+                string message = L.T("No se pudo asignar la instancia a un Job: ") + ProcessHelpers.DescribeWin32Error(ex.NativeErrorCode);
                 result.Add(OpJob, false, message, ex.NativeErrorCode);
-                AddSkipped(request, result, "Omitido: no hay Job Object.");
+                AddSkipped(request, result, L.T("Omitido: no hay Job Object."));
                 return;
             }
         }
@@ -234,16 +234,16 @@ public sealed class ResourceLimiter : IDisposable
             {
                 bool ok = snapshot.ProcessMemoryLimitBytes == request.ProcessMemoryLimitBytes;
                 result.Add(OpMemory, ok, ok
-                    ? $"{Mb(request.ProcessMemoryLimitBytes!.Value)} MB aplicados y verificados (límite estricto de memoria privada comprometida)."
-                    : "Windows aceptó la llamada pero el valor leído no coincide.");
+                    ? L.F("{0} MB aplicados y verificados (límite estricto de memoria privada comprometida).", Mb(request.ProcessMemoryLimitBytes!.Value))
+                    : L.T("Windows aceptó la llamada pero el valor leído no coincide."));
             }
 
             if (request.JobMemoryLimitBytes is { } jobLimit)
             {
                 bool ok = snapshot.JobMemoryLimitBytes == jobLimit;
                 result.Add(OpJobMemory, ok, ok
-                    ? $"{Mb(jobLimit)} MB aplicados y verificados" + (request.IncludeChildProcesses ? " (incluye procesos hijos)." : " (solo la instancia; los hijos se separan del Job).")
-                    : "El valor leído no coincide.");
+                    ? L.F("{0} MB aplicados y verificados", Mb(jobLimit)) + (request.IncludeChildProcesses ? L.T(" (incluye procesos hijos).") : L.T(" (solo la instancia; los hijos se separan del Job)."))
+                    : L.T("El valor leído no coincide."));
             }
 
         }
@@ -254,7 +254,7 @@ public sealed class ResourceLimiter : IDisposable
             if (request.JobMemoryLimitBytes is not null) result.Add(OpJobMemory, false, message, ex.NativeErrorCode);
             if (!request.HasHardMemoryLimit && request.JobMemoryLimitBytes is null)
             {
-                result.Add("Quitar límites de memoria", false, message, ex.NativeErrorCode);
+                result.Add(L.T("Quitar límites de memoria"), false, message, ex.NativeErrorCode);
             }
         }
 
@@ -267,8 +267,8 @@ public sealed class ResourceLimiter : IDisposable
                 bool ok = snapshot.CpuHardCap && snapshot.CpuRatePercent is { } read && Math.Abs(read - JobObject.ToCpuRate(cpu) / 100.0) < 0.001;
                 double cores = cpu / 100.0 * ProcessHelpers.LogicalProcessorCount;
                 result.Add(OpCpu, ok, ok
-                    ? $"{cpu:0.##} % del total de la CPU (≈ {cores:0.##} de {ProcessHelpers.LogicalProcessorCount} procesadores lógicos) aplicado y verificado."
-                    : "El valor leído no coincide.");
+                    ? L.F("{0:0.##} % del total de la CPU (≈ {1:0.##} de {2} procesadores lógicos) aplicado y verificado.", cpu, cores, ProcessHelpers.LogicalProcessorCount)
+                    : L.T("El valor leído no coincide."));
             }
         }
         catch (Win32Exception ex)
@@ -307,8 +307,8 @@ public sealed class ResourceLimiter : IDisposable
                             (flags & NativeMethods.QUOTA_LIMITS_HARDWS_MAX_ENABLE) != 0 && max == (nint)cap;
             entry.WorkingSetCapBytes = verified ? cap : null;
             result.Add(OpWorkingSet, verified, verified
-                ? $"{Mb(cap)} MB de RAM en uso como máximo (aplicado y verificado). Roblox sigue funcionando: lo que no cabe pasa al archivo de paginación."
-                : "Windows aceptó la llamada pero el valor leído no coincide.");
+                ? L.F("{0} MB de RAM en uso como máximo (aplicado y verificado). Roblox sigue funcionando: lo que no cabe pasa al archivo de paginación.", Mb(cap))
+                : L.T("Windows aceptó la llamada pero el valor leído no coincide."));
         }
         else if (entry.WorkingSetCapBytes is not null)
         {
@@ -321,7 +321,7 @@ public sealed class ResourceLimiter : IDisposable
             else
             {
                 int error = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
-                result.Add(OpWorkingSet, false, "No se pudo quitar el tope de RAM: " + ProcessHelpers.DescribeWin32Error(error), error);
+                result.Add(OpWorkingSet, false, L.T("No se pudo quitar el tope de RAM: ") + ProcessHelpers.DescribeWin32Error(error), error);
             }
         }
     }
@@ -331,7 +331,7 @@ public sealed class ResourceLimiter : IDisposable
         if (request.BackgroundLightMode)
         {
             entry.LightMode = true;
-            result.Add(OpLightMode, true, "Activo: cuando la ventana no esté en primer plano irá a prioridad baja + modo eficiencia y se liberará su RAM cada 20 s.");
+            result.Add(OpLightMode, true, L.T("Activo: cuando la ventana no esté en primer plano irá a prioridad baja + modo eficiencia y se liberará su RAM cada 20 s."));
         }
         else if (entry.LightMode)
         {
@@ -411,7 +411,7 @@ public sealed class ResourceLimiter : IDisposable
         {
             using var process = ProcessHelpers.OpenVerified(identity, NativeMethods.PROCESS_SET_QUOTA);
             return NativeMethods.EmptyWorkingSet(process)
-                ? new OperationResultLite(true, "RAM liberada.")
+                ? new OperationResultLite(true, L.T("RAM liberada."))
                 : new OperationResultLite(false, ProcessHelpers.DescribeWin32Error(System.Runtime.InteropServices.Marshal.GetLastWin32Error()));
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
@@ -458,14 +458,14 @@ public sealed class ResourceLimiter : IDisposable
         if (request.AffinityMask is null)
         {
             entry.OriginalAffinity = null;
-            result.Add(OpAffinity, verified, verified ? "Afinidad original restaurada." : "No se pudo verificar la restauración.");
+            result.Add(OpAffinity, verified, verified ? L.T("Afinidad original restaurada.") : L.T("No se pudo verificar la restauración."));
         }
         else
         {
             int count = System.Numerics.BitOperations.PopCount(target);
             result.Add(OpAffinity, verified, verified
-                ? $"{count} procesador(es) lógico(s): {DescribeMask(target)}. (La afinidad decide DÓNDE se ejecuta, no CUÁNTO.)"
-                : "El valor leído no coincide.");
+                ? L.F("{0} procesador(es) lógico(s): {1}. (La afinidad decide DÓNDE se ejecuta, no CUÁNTO.)", count, DescribeMask(target))
+                : L.T("El valor leído no coincide."));
         }
     }
 
@@ -476,7 +476,7 @@ public sealed class ResourceLimiter : IDisposable
         {
             if (!_entries.TryGetValue(identity, out var entry) || (entry.Job is null && entry.OriginalAffinity is null && !entry.State.HasAnyLimit))
             {
-                return new LimitApplyResult().Add("Quitar límites", true, "La instancia no tenía límites aplicados por esta aplicación.");
+                return new LimitApplyResult().Add(L.T("Quitar límites"), true, L.T("La instancia no tenía límites aplicados por esta aplicación."));
             }
         }
 
@@ -505,11 +505,11 @@ public sealed class ResourceLimiter : IDisposable
         bool stillLimited = remaining is not null &&
             (remaining.ProcessMemoryLimitBytes is not null || remaining.JobMemoryLimitBytes is not null ||
              remaining.WorkingSetMaxBytes is not null || remaining.CpuRatePercent is not null);
-        result.Add("Quitar límites", !stillLimited, stillLimited
-            ? "Windows sigue informando límites en el Job tras quitarlos."
+        result.Add(L.T("Quitar límites"), !stillLimited, stillLimited
+            ? L.T("Windows sigue informando límites en el Job tras quitarlos.")
             : remaining is null
-                ? "Límites eliminados."
-                : "Límites eliminados y verificado con Windows: memoria y CPU sin restricción. La instancia sigue en su Job (Windows no permite sacarla), pero sin límites.");
+                ? L.T("Límites eliminados.")
+                : L.T("Límites eliminados y verificado con Windows: memoria y CPU sin restricción. La instancia sigue en su Job (Windows no permite sacarla), pero sin límites."));
         return result;
     }
 
@@ -596,7 +596,7 @@ public sealed class ResourceLimiter : IDisposable
     public static string DescribeMask(ulong mask)
     {
         var cpus = Enumerable.Range(0, 64).Where(i => (mask & (1UL << i)) != 0).ToList();
-        return cpus.Count == 0 ? "ninguno" : string.Join(", ", cpus.Select(i => $"CPU {i}"));
+        return cpus.Count == 0 ? L.T("ninguno") : string.Join(", ", cpus.Select(i => $"CPU {i}"));
     }
 
     private static long Mb(long bytes) => bytes / 1024 / 1024;

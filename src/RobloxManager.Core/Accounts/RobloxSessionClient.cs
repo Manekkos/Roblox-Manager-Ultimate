@@ -81,7 +81,7 @@ public sealed class RobloxSessionClient : IDisposable
 
             if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
-                return new TicketResult(null, rotated, true, "La sesión guardada ya no es válida (Roblox la cerró o caducó). Vuelve a iniciar sesión.");
+                return new TicketResult(null, rotated, true, L.T("La sesión guardada ya no es válida (Roblox la cerró o caducó). Vuelve a iniciar sesión."));
             }
 
             if (response.StatusCode == HttpStatusCode.Forbidden && csrf is null &&
@@ -98,17 +98,17 @@ public sealed class RobloxSessionClient : IDisposable
             }
 
             _logger.LogWarning("authentication-ticket respondió {Status}", (int)response.StatusCode);
-            return new TicketResult(null, rotated, false, $"Roblox no entregó el ticket de inicio (HTTP {(int)response.StatusCode}).");
+            return new TicketResult(null, rotated, false, L.F("Roblox no entregó el ticket de inicio (HTTP {0}).", (int)response.StatusCode));
         }
 
-        return new TicketResult(null, rotated, false, "Roblox no entregó el token CSRF necesario.");
+        return new TicketResult(null, rotated, false, L.T("Roblox no entregó el token CSRF necesario."));
     }
 
     private static void AddSession(HttpRequestMessage request, string session)
     {
         if (string.IsNullOrWhiteSpace(session) || session.Contains(';') || session.Contains('\n'))
         {
-            throw new ArgumentException("Sesión no válida.", nameof(session));
+            throw new ArgumentException(L.T("Sesión no válida."), nameof(session));
         }
 
         request.Headers.TryAddWithoutValidation("Cookie", $"{CookieName}={session}");

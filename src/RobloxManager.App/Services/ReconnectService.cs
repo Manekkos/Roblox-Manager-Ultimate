@@ -98,7 +98,7 @@ public sealed class ReconnectService(
                 }
                 else if (t.HungSince is { } hung && now - hung >= HungGrace)
                 {
-                    Trigger(t, account, "sin responder más de 2 minutos", closeFirst: true);
+                    Trigger(t, account, L.T("sin responder más de 2 minutos"), closeFirst: true);
                 }
             }
 
@@ -117,7 +117,7 @@ public sealed class ReconnectService(
 
                 if (_accounts.TryGetValue(t.AccountId, out var account) && account.AutoReconnect)
                 {
-                    Trigger(t, account, "Roblox se cerró inesperadamente", closeFirst: false);
+                    Trigger(t, account, L.T("Roblox se cerró inesperadamente"), closeFirst: false);
                 }
             }
         }
@@ -177,7 +177,7 @@ public sealed class ReconnectService(
         t.Handling = true;
         long? place = t.Log?.LastJoin?.PlaceId ?? account.DefaultPlaceId ?? store.Settings.DefaultPlaceId;
         logger.LogInformation("Auto-reconexión de la cuenta {Account}: {Reason}", account.Id, reason);
-        toasts.Show("Auto-reconexión", $"{account.Title}: {reason}. Volviendo a entrar…", ToastKind.Warning, 8);
+        toasts.Show(L.T("Auto-reconexión"), L.F("{0}: {1}. Volviendo a entrar…", account.Title, reason), ToastKind.Warning, 8);
 
         _ = Task.Run(async () =>
         {
@@ -204,7 +204,7 @@ public sealed class ReconnectService(
 
                 var target = place is { } p ? new JoinTarget(p) : null;
                 var result = await dispatcher.InvokeAsync(() => launcher.LaunchAsync(account, target)).Task.Unwrap();
-                toasts.Show(result.Success ? "Reconectada" : "No se pudo reconectar", $"{account.Title}: {result.Message}",
+                toasts.Show(result.Success ? L.T("Reconectada") : L.T("No se pudo reconectar"), $"{account.Title}: {result.Message}",
                     result.Success ? ToastKind.Success : ToastKind.Error, 8);
             }
             catch (Exception ex)

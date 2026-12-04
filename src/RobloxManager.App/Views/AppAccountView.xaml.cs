@@ -57,13 +57,13 @@ public partial class AppAccountView : UserControl
             return;
         }
 
-        var dialog = new OpenFileDialog { Filter = $"Perfil de Roblox Manager Ultimate (*{AppProfileService.Extension})|*{AppProfileService.Extension}" };
+        var dialog = new OpenFileDialog { Filter = L.F("Perfil de Roblox Manager Ultimate (*{0})|*{1}", AppProfileService.Extension, AppProfileService.Extension) };
         if (dialog.ShowDialog() != true)
         {
             return;
         }
 
-        var prompt = new PasswordPrompt("Contraseña de la copia", $"Introduce la contraseña de «{System.IO.Path.GetFileName(dialog.FileName)}».")
+        var prompt = new PasswordPrompt(L.T("Contraseña de la copia"), L.F("Introduce la contraseña de «{0}».", System.IO.Path.GetFileName(dialog.FileName)))
         {
             Owner = Window.GetWindow(this),
         };
@@ -82,7 +82,7 @@ public partial class AppAccountView : UserControl
 
         var dialog = new SaveFileDialog
         {
-            Filter = $"Perfil de Roblox Manager Ultimate (*{AppProfileService.Extension})|*{AppProfileService.Extension}",
+            Filter = L.F("Perfil de Roblox Manager Ultimate (*{0})|*{1}", AppProfileService.Extension, AppProfileService.Extension),
             FileName = (Vm.ProfileName ?? "mi-configuracion") + AppProfileService.Extension,
         };
         if (dialog.ShowDialog() != true)
@@ -90,7 +90,7 @@ public partial class AppAccountView : UserControl
             return;
         }
 
-        var prompt = new PasswordPrompt("Proteger la copia", "Elige una contraseña (mín. 8 caracteres) para cifrar esta copia.")
+        var prompt = new PasswordPrompt(L.T("Proteger la copia"), L.T("Elige una contraseña (mín. 8 caracteres) para cifrar esta copia."))
         {
             Owner = Window.GetWindow(this),
         };

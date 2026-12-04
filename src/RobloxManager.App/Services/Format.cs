@@ -5,8 +5,8 @@ namespace RobloxManager.App.Services;
 /// <summary>Display formatting. Missing data is always shown as "N/D", never as an invented number.</summary>
 public static class Format
 {
-    public const string NotAvailable = "N/D";
-    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("es-ES");
+    public static string NotAvailable => L.T("N/D");
+    private static CultureInfo Culture => L.Culture;
 
     public static string Mb(long bytes) => (bytes / 1024d / 1024d).ToString("N0", Culture) + " MB";
 

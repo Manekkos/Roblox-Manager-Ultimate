@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Markup;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -9,6 +10,7 @@ using RobloxManager.Core.Diagnostics;
 using RobloxManager.Core.Fps;
 using RobloxManager.Core.Gpu;
 using RobloxManager.Core.Limits;
+using RobloxManager.Core.Localization;
 using RobloxManager.Core.Monitoring;
 using RobloxManager.Core.Processes;
 using RobloxManager.Core.Security;
@@ -28,6 +30,30 @@ public partial class App : Application
 
     public static IServiceProvider Services => ((App)Current)._services!;
 
+    /// <summary>Argument used when the app restarts itself (language change); the new copy waits for the old one to exit.</summary>
+    public const string RestartArgument = "--restart";
+
+    public App()
+    {
+        // Language first: App.xaml resources and every window read their texts when they are created.
+        L.SetLanguage(null);
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(L.Culture.IetfLanguageTag)));
+    }
+
+    /// <summary>Starts a new copy of the app and closes this one (used to apply a language change).</summary>
+    public static void Restart()
+    {
+        string? exe = Environment.ProcessPath;
+        if (exe is null)
+        {
+            return;
+        }
+
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, RestartArgument) { UseShellExecute = false })?.Dispose();
+        Current.Shutdown(0);
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -37,7 +63,8 @@ public partial class App : Application
         bool acquired;
         try
         {
-            acquired = _singleInstance.WaitOne(e.Args.Contains("--elevated") ? TimeSpan.FromSeconds(15) : TimeSpan.Zero);
+            bool waitForOldCopy = e.Args.Contains("--elevated") || e.Args.Contains(RestartArgument);
+            acquired = _singleInstance.WaitOne(waitForOldCopy ? TimeSpan.FromSeconds(20) : TimeSpan.Zero);
         }
         catch (AbandonedMutexException)
         {
@@ -46,7 +73,7 @@ public partial class App : Application
 
         if (!acquired)
         {
-            MessageBox.Show("Roblox Manager Ultimate ya se está ejecutando.", "Roblox Manager Ultimate", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(L.T("Roblox Manager Ultimate ya se está ejecutando."), L.T("Roblox Manager Ultimate"), MessageBoxButton.OK, MessageBoxImage.Information);
             _singleInstance.Dispose();
             _singleInstance = null;
             Shutdown(0);
@@ -68,17 +95,17 @@ public partial class App : Application
         {
             fileLogger.CreateLogger("Startup").LogWarning("Base de datos de una versión más nueva (v{Db} > v{Max}); no se toca", ex.DatabaseVersion, ex.SupportedVersion);
             MessageBox.Show(
-                "Esta copia de Roblox Manager Ultimate es más antigua que la que guardó tus datos.\n\n" +
-                "Tus cuentas, sesiones y ajustes están a salvo y NO se han modificado. Abre la versión actualizada " +
-                "(o ejecuta el instalador más reciente) para seguir usándolos.\n\n" + ex.Message,
-                "Roblox Manager Ultimate — versión antigua", MessageBoxButton.OK, MessageBoxImage.Warning);
+                L.T("Esta copia de Roblox Manager Ultimate es más antigua que la que guardó tus datos.\n\n") +
+                L.T("Tus cuentas, sesiones y ajustes están a salvo y NO se han modificado. Abre la versión actualizada ") +
+                L.T("(o ejecuta el instalador más reciente) para seguir usándolos.\n\n") + ex.Message,
+                L.T("Roblox Manager Ultimate — versión antigua"), MessageBoxButton.OK, MessageBoxImage.Warning);
             Shutdown(2);
         }
         catch (Exception ex)
         {
             fileLogger.CreateLogger("Startup").LogCritical(ex, "Error fatal al iniciar");
-            MessageBox.Show($"No se pudo iniciar la aplicación:\n\n{ex.Message}\n\nRevisa los registros en {paths.LogsDirectory}.",
-                "Roblox Manager Ultimate", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(L.F("No se pudo iniciar la aplicación:\n\n{0}\n\nRevisa los registros en {1}.", ex.Message, paths.LogsDirectory),
+                L.T("Roblox Manager Ultimate"), MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }
@@ -185,15 +212,15 @@ public partial class App : Application
 
         if (store.Settings.MultiInstanceEnabled && sp.GetRequiredService<MultiInstanceGuard>().State == MultiInstanceState.BlockedByRunningRoblox)
         {
-            sp.GetRequiredService<ToastService>().Show("Varias cuentas: no disponible todavía",
-                "Roblox ya estaba abierto (quizá en la bandeja del sistema). Ciérralo del todo y pulsa «Activar» en Settings para poder abrir varias cuentas a la vez.",
+            sp.GetRequiredService<ToastService>().Show(L.T("Varias cuentas: no disponible todavía"),
+                L.T("Roblox ya estaba abierto (quizá en la bandeja del sistema). Ciérralo del todo y pulsa «Activar» en Settings para poder abrir varias cuentas a la vez."),
                 ToastKind.Warning, 14);
         }
 
         if (backup is not null)
         {
-            sp.GetRequiredService<ToastService>().Show("Base de datos anterior conservada",
-                $"Se encontró una base de datos incompatible y se guardó como copia de seguridad: {System.IO.Path.GetFileName(backup)}",
+            sp.GetRequiredService<ToastService>().Show(L.T("Base de datos anterior conservada"),
+                L.F("Se encontró una base de datos incompatible y se guardó como copia de seguridad: {0}", System.IO.Path.GetFileName(backup)),
                 ToastKind.Warning, 12);
         }
     }
@@ -219,7 +246,7 @@ public partial class App : Application
         {
             _logger?.LogError(args.Exception, "Excepción no controlada en la interfaz");
             args.Handled = true;
-            Services.GetService<ToastService>()?.Show("Error inesperado", args.Exception.Message, ToastKind.Error, 10);
+            Services.GetService<ToastService>()?.Show(L.T("Error inesperado"), args.Exception.Message, ToastKind.Error, 10);
         };
 
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>

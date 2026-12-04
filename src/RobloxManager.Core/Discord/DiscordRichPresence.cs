@@ -52,7 +52,10 @@ public sealed class DiscordRichPresence : IDisposable
 
     public bool IsConnected { get; private set; }
 
-    public string Status { get; private set; } = "Esperando a Discord…";
+    // Status is kept as its Spanish source text (the logic below compares prefixes) and translated when read.
+    private string _statusKey = L.N("Esperando a Discord…");
+
+    public string Status => L.T(_statusKey);
 
     public event Action<string>? StatusChanged;
 
@@ -101,9 +104,9 @@ public sealed class DiscordRichPresence : IDisposable
                 if (!IsConnected && !TryConnect())
                 {
                     // TryConnect already reported a missing/rejected id; otherwise Discord simply is not running
-                    if (!Status.StartsWith("Falta", StringComparison.Ordinal) && !Status.StartsWith("Discord rechazó", StringComparison.Ordinal))
+                    if (!_statusKey.StartsWith("Falta", StringComparison.Ordinal) && !_statusKey.StartsWith("Discord rechazó", StringComparison.Ordinal))
                     {
-                        SetStatus("Discord no está abierto (se conectará solo al abrirlo).");
+                        SetStatus(L.N("Discord no está abierto (se conectará solo al abrirlo)."));
                     }
 
                     _wake.WaitOne(TimeSpan.FromSeconds(15));
@@ -123,7 +126,7 @@ public sealed class DiscordRichPresence : IDisposable
                 {
                     Send(OpFrame, BuildSetActivity(activity, Environment.ProcessId, Guid.NewGuid().ToString()));
                     ReadResponse();
-                    SetStatus(activity is null ? "Conectado a Discord (estado oculto)." : "Mostrándose en tu perfil de Discord.");
+                    SetStatus(activity is null ? L.N("Conectado a Discord (estado oculto).") : L.N("Mostrándose en tu perfil de Discord."));
                 }
 
                 // Keep the connection alive: answer pings, notice when Discord closes.
@@ -155,13 +158,13 @@ public sealed class DiscordRichPresence : IDisposable
 
         if (string.IsNullOrWhiteSpace(clientId) || !clientId.All(char.IsDigit))
         {
-            SetStatus("Falta el Application ID de Discord.");
+            SetStatus(L.N("Falta el Application ID de Discord."));
             return false;
         }
 
-        if (Status.StartsWith("Falta", StringComparison.Ordinal))
+        if (_statusKey.StartsWith("Falta", StringComparison.Ordinal))
         {
-            SetStatus("Buscando Discord…"); // a valid id was just provided
+            SetStatus(L.N("Buscando Discord…")); // a valid id was just provided
         }
 
         for (int i = 0; i < 10; i++)
@@ -184,7 +187,7 @@ public sealed class DiscordRichPresence : IDisposable
                 var (op, json) = ReadFrame(TimeSpan.FromSeconds(5));
                 if (op == OpClose || !json.Contains("\"READY\"", StringComparison.Ordinal))
                 {
-                    SetStatus("Discord rechazó la conexión: revisa el Application ID.");
+                    SetStatus(L.N("Discord rechazó la conexión: revisa el Application ID."));
                     _logger.LogWarning("Discord RPC handshake rechazado: {Json}", Truncate(json));
                     Disconnect();
                     return false;
@@ -221,7 +224,7 @@ public sealed class DiscordRichPresence : IDisposable
 
             if (op == OpClose)
             {
-                throw new IOException("Discord cerró la conexión.");
+                throw new IOException(L.T("Discord cerró la conexión."));
             }
 
             if (json.Contains("\"ERROR\"", StringComparison.Ordinal))
@@ -235,7 +238,7 @@ public sealed class DiscordRichPresence : IDisposable
 
     private void Send(int opcode, string json)
     {
-        var pipe = _pipe ?? throw new IOException("Sin conexión.");
+        var pipe = _pipe ?? throw new IOException(L.T("Sin conexión."));
         byte[] frame = EncodeFrame(opcode, json);
         pipe.Write(frame, 0, frame.Length);
         pipe.Flush();
@@ -243,14 +246,14 @@ public sealed class DiscordRichPresence : IDisposable
 
     private (int Op, string Json) ReadFrame(TimeSpan timeout)
     {
-        var pipe = _pipe ?? throw new IOException("Sin conexión.");
+        var pipe = _pipe ?? throw new IOException(L.T("Sin conexión."));
         using var cts = new CancellationTokenSource(timeout);
         byte[] header = ReadExactly(pipe, 8, cts.Token);
         int op = BinaryPrimitives.ReadInt32LittleEndian(header);
         int length = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(4));
         if (length is < 0 or > 1024 * 1024)
         {
-            throw new IOException("Trama de Discord no válida.");
+            throw new IOException(L.T("Trama de Discord no válida."));
         }
 
         byte[] body = ReadExactly(pipe, length, cts.Token);
@@ -268,7 +271,7 @@ public sealed class DiscordRichPresence : IDisposable
                 int n = stream.ReadAsync(buffer.AsMemory(read, count - read), ct).AsTask().GetAwaiter().GetResult();
                 if (n == 0)
                 {
-                    throw new IOException("Discord cerró la conexión.");
+                    throw new IOException(L.T("Discord cerró la conexión."));
                 }
 
                 read += n;
@@ -276,7 +279,7 @@ public sealed class DiscordRichPresence : IDisposable
         }
         catch (OperationCanceledException)
         {
-            throw new TimeoutException("Discord no respondió a tiempo.");
+            throw new TimeoutException(L.T("Discord no respondió a tiempo."));
         }
 
         return buffer;
@@ -342,15 +345,15 @@ public sealed class DiscordRichPresence : IDisposable
         }
     }
 
-    private void SetStatus(string status)
+    private void SetStatus(string statusKey)
     {
-        if (status == Status)
+        if (statusKey == _statusKey)
         {
             return;
         }
 
-        Status = status;
-        StatusChanged?.Invoke(status);
+        _statusKey = statusKey;
+        StatusChanged?.Invoke(Status);
     }
 
     public void Dispose()

@@ -27,7 +27,7 @@ public static class RobloxLaunchUri
         ArgumentException.ThrowIfNullOrWhiteSpace(ticket);
         if (target.PlaceId <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(target), "Place ID no válido.");
+            throw new ArgumentOutOfRangeException(nameof(target), L.T("Place ID no válido."));
         }
 
         string tracker = browserTrackerId.ToString(CultureInfo.InvariantCulture);

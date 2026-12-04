@@ -144,7 +144,7 @@ public sealed class AppDatabase
 
 /// <summary>The database was created by a newer version of the app; this (older) build must not touch it.</summary>
 public sealed class DatabaseFromNewerVersionException(int databaseVersion, int supportedVersion, string path)
-    : InvalidOperationException($"La base de datos ({path}) es de una versión más nueva de Roblox Manager Ultimate (esquema v{databaseVersion}; esta versión entiende hasta v{supportedVersion}).")
+    : InvalidOperationException(L.F("La base de datos ({0}) es de una versión más nueva de Roblox Manager Ultimate (esquema v{1}; esta versión entiende hasta v{2}).", path, databaseVersion, supportedVersion))
 {
     public int DatabaseVersion { get; } = databaseVersion;
     public int SupportedVersion { get; } = supportedVersion;

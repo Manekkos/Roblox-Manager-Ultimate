@@ -29,10 +29,10 @@ public sealed partial class AccountItemViewModel : ObservableObject
     public string SessionKey => !Model.HasSession ? "muted" : Model.SessionState == SessionState.Expired ? "error" : "ok";
 
     public string SessionText => !Model.HasSession
-        ? "Sin sesión"
-        : Model.SessionState == SessionState.Expired ? "Sesión caducada" : "Sesión guardada";
+        ? L.T("Sin sesión")
+        : Model.SessionState == SessionState.Expired ? L.T("Sesión caducada") : L.T("Sesión guardada");
 
-    public string LastLaunchText => Model.LastLaunchUtc is { } t ? $"Última vez: {t.ToLocalTime():dd/MM HH:mm}" : "Nunca lanzada";
+    public string LastLaunchText => Model.LastLaunchUtc is { } t ? L.F("Última vez: {0:dd/MM HH:mm}", t.ToLocalTime()) : L.T("Nunca lanzada");
 
     public bool AutoReconnect => Model.AutoReconnect;
 
@@ -40,7 +40,7 @@ public sealed partial class AccountItemViewModel : ObservableObject
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _instancesText = string.Empty;
     [ObservableProperty] private int _activeInstances;
-    [ObservableProperty] private string _profileName = "Sin perfil";
+    [ObservableProperty] private string _profileName = L.T("Sin perfil");
 }
 
 /// <summary>
@@ -122,18 +122,18 @@ public sealed partial class AccountsViewModel : ObservableObject
         }
 
         var identity = value.Identity;
-        string who = value.AccountName.StartsWith("Sin cuenta", StringComparison.Ordinal) ? value.DisplayName : value.AccountName;
+        string who = value.AccountId is null ? value.DisplayName : value.AccountName;
         Task.Run(() => ReconnectService.ReadCurrentServer(identity)).ContinueWith(t =>
         {
             if (t.Result is { } join)
             {
                 TargetText = join.PlaceId.ToString(CultureInfo.InvariantCulture);
                 JobIdText = join.JobId;
-                LaunchStatus = $"Destino: el servidor de {who} (place {join.PlaceId}). Marca las cuentas y pulsa «Jugar con las marcadas».";
+                LaunchStatus = L.F("Destino: el servidor de {0} (place {1}). Marca las cuentas y pulsa «Jugar con las marcadas».", who, join.PlaceId);
             }
             else
             {
-                _toasts.Show("Servidor no encontrado", $"No se encontró en el registro de Roblox en qué servidor está {who}. Espera a que termine de entrar al juego.", ToastKind.Warning, 8);
+                _toasts.Show(L.T("Servidor no encontrado"), L.F("No se encontró en el registro de Roblox en qué servidor está {0}. Espera a que termine de entrar al juego.", who), ToastKind.Warning, 8);
             }
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }
@@ -148,7 +148,7 @@ public sealed partial class AccountsViewModel : ObservableObject
         foreach (var account in accounts.Where(Matches))
         {
             var item = new AccountItemViewModel(account) { IsChecked = checkedIds.Contains(account.Id) };
-            item.ProfileName = account.ProfileId is { } pid && Store.Profiles.FirstOrDefault(p => p.Id == pid) is { } p ? p.Name : "Sin perfil";
+            item.ProfileName = account.ProfileId is { } pid && Store.Profiles.FirstOrDefault(p => p.Id == pid) is { } p ? p.Name : L.T("Sin perfil");
             item.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(AccountItemViewModel.IsChecked))
@@ -202,7 +202,7 @@ public sealed partial class AccountsViewModel : ObservableObject
         var (account, error) = await _launcher.SignInAsync();
         if (error is not null)
         {
-            _toasts.Show("No se guardó la cuenta", error, ToastKind.Warning, 8);
+            _toasts.Show(L.T("No se guardó la cuenta"), error, ToastKind.Warning, 8);
             return;
         }
 
@@ -213,7 +213,7 @@ public sealed partial class AccountsViewModel : ObservableObject
 
         Reload();
         Selected = Items.FirstOrDefault(i => i.Id == account.Id);
-        _toasts.Show("Cuenta añadida", $"{account.Title} (@{account.Username}). Ya puedes jugar sin volver a iniciar sesión.", ToastKind.Success);
+        _toasts.Show(L.T("Cuenta añadida"), L.F("{0} (@{1}). Ya puedes jugar sin volver a iniciar sesión.", account.Title, account.Username), ToastKind.Success);
     }
 
     [RelayCommand]
@@ -228,14 +228,14 @@ public sealed partial class AccountsViewModel : ObservableObject
         var (account, error) = await _launcher.SignInAsync(item.Model);
         if (error is not null)
         {
-            _toasts.Show("Cuenta distinta", error, ToastKind.Warning, 8);
+            _toasts.Show(L.T("Cuenta distinta"), error, ToastKind.Warning, 8);
             return;
         }
 
         if (account is not null)
         {
             Reload();
-            _toasts.Show("Sesión renovada", account.Title, ToastKind.Success, 3);
+            _toasts.Show(L.T("Sesión renovada"), account.Title, ToastKind.Success, 3);
         }
     }
 
@@ -247,7 +247,7 @@ public sealed partial class AccountsViewModel : ObservableObject
         {
             var (valid, expired) = await _launcher.ValidateSessionsAsync(Items.Select(i => i.Model).ToList());
             Reload();
-            _toasts.Show("Sesiones comprobadas", $"{valid} válidas · {expired} caducadas", expired > 0 ? ToastKind.Warning : ToastKind.Success);
+            _toasts.Show(L.T("Sesiones comprobadas"), L.F("{0} válidas · {1} caducadas", valid, expired), expired > 0 ? ToastKind.Warning : ToastKind.Success);
         }
         finally
         {
@@ -279,7 +279,7 @@ public sealed partial class AccountsViewModel : ObservableObject
         target = RobloxLaunchUri.TryParseTarget(text, JobIdText);
         if (target is null)
         {
-            _toasts.Show("Destino no válido", "Escribe un Place ID o pega el enlace del juego (roblox.com/games/…) o de un servidor privado.", ToastKind.Warning);
+            _toasts.Show(L.T("Destino no válido"), L.T("Escribe un Place ID o pega el enlace del juego (roblox.com/games/…) o de un servidor privado."), ToastKind.Warning);
             return false;
         }
 
@@ -300,7 +300,7 @@ public sealed partial class AccountsViewModel : ObservableObject
         {
             var result = await _launcher.LaunchAsync(item.Model, target);
             LaunchStatus = result.Message;
-            _toasts.Show(result.Success ? "Abriendo Roblox" : "No se pudo abrir", result.Message, result.Success ? ToastKind.Success : ToastKind.Error, 8);
+            _toasts.Show(result.Success ? L.T("Abriendo Roblox") : L.T("No se pudo abrir"), result.Message, result.Success ? ToastKind.Success : ToastKind.Error, 8);
             if (!result.Success)
             {
                 Reload();
@@ -318,7 +318,7 @@ public sealed partial class AccountsViewModel : ObservableObject
         var list = Items.Where(i => i.IsChecked && i.CanLaunch).ToList();
         if (list.Count == 0)
         {
-            _toasts.Show("Ninguna cuenta marcada", "Marca las casillas de las cuentas (con sesión guardada) que quieres abrir.", ToastKind.Info);
+            _toasts.Show(L.T("Ninguna cuenta marcada"), L.T("Marca las casillas de las cuentas (con sesión guardada) que quieres abrir."), ToastKind.Info);
             return;
         }
 
@@ -334,7 +334,7 @@ public sealed partial class AccountsViewModel : ObservableObject
                     return;
                 }
 
-                LaunchStatus = $"Abriendo {i + 1}/{list.Count}: {item.Title}…";
+                LaunchStatus = L.F("Abriendo {0}/{1}: {2}…", i + 1, list.Count, item.Title);
                 item.IsBusy = true;
                 var result = await _launcher.LaunchAsync(item.Model, target);
                 item.IsBusy = false;
@@ -344,7 +344,7 @@ public sealed partial class AccountsViewModel : ObservableObject
                 }
                 else
                 {
-                    _toasts.Show($"{item.Title}: no se pudo abrir", result.Message, ToastKind.Error, 8);
+                    _toasts.Show(L.F("{0}: no se pudo abrir", item.Title), result.Message, ToastKind.Error, 8);
                 }
 
                 if (i < list.Count - 1)
@@ -353,8 +353,8 @@ public sealed partial class AccountsViewModel : ObservableObject
                 }
             }
 
-            LaunchStatus = $"{ok} de {list.Count} cuentas lanzadas.";
-            _toasts.Show("Lanzamiento múltiple", LaunchStatus, ok == list.Count ? ToastKind.Success : ToastKind.Warning);
+            LaunchStatus = L.F("{0} de {1} cuentas lanzadas.", ok, list.Count);
+            _toasts.Show(L.T("Lanzamiento múltiple"), LaunchStatus, ok == list.Count ? ToastKind.Success : ToastKind.Warning);
         }
         finally
         {
@@ -389,7 +389,7 @@ public sealed partial class AccountsViewModel : ObservableObject
             place = RobloxLaunchUri.TryParseTarget(EditDefaultPlace)?.PlaceId;
             if (place is null)
             {
-                _toasts.Show("Place ID no válido", "Escribe un número o pega el enlace del juego.", ToastKind.Warning);
+                _toasts.Show(L.T("Place ID no válido"), L.T("Escribe un número o pega el enlace del juego."), ToastKind.Warning);
                 return;
             }
         }
@@ -403,7 +403,7 @@ public sealed partial class AccountsViewModel : ObservableObject
         _repo.Update(account);
         Reload();
         _instances.RefreshNow();
-        _toasts.Show("Cuenta guardada", account.Title, ToastKind.Success, 3);
+        _toasts.Show(L.T("Cuenta guardada"), account.Title, ToastKind.Success, 3);
     }
 
     [RelayCommand]
@@ -438,7 +438,7 @@ public sealed partial class AccountsViewModel : ObservableObject
             return;
         }
 
-        if (!_dialogs.Confirm("Olvidar sesión", $"Se borrará la sesión guardada de «{item.Title}». Tendrás que volver a iniciar sesión para jugar con ella.", "Olvidar sesión", danger: true))
+        if (!_dialogs.Confirm(L.T("Olvidar sesión"), L.F("Se borrará la sesión guardada de «{0}». Tendrás que volver a iniciar sesión para jugar con ella.", item.Title), L.T("Olvidar sesión"), danger: true))
         {
             return;
         }
@@ -455,7 +455,7 @@ public sealed partial class AccountsViewModel : ObservableObject
             return;
         }
 
-        if (!_dialogs.Confirm("Eliminar cuenta", $"¿Quitar «{item.Title}» del gestor? Se borran su sesión guardada y sus datos locales (sus horas jugadas se conservan en Playtime); tu cuenta de Roblox no se ve afectada.", "Eliminar", danger: true))
+        if (!_dialogs.Confirm(L.T("Eliminar cuenta"), L.F("¿Quitar «{0}» del gestor? Se borran su sesión guardada y sus datos locales (sus horas jugadas se conservan en Playtime); tu cuenta de Roblox no se ve afectada.", item.Title), L.T("Eliminar"), danger: true))
         {
             return;
         }

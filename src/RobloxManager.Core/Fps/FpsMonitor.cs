@@ -35,7 +35,7 @@ public sealed class FpsMonitor : IDisposable
     private TraceEventSession? _session;
     private Task? _processingTask;
     private readonly Stopwatch _clock = new();
-    private volatile FpsMonitorStatus _status = new(FpsMonitorState.Disabled, "Medición de FPS desactivada.");
+    private volatile FpsMonitorStatus _status = new(FpsMonitorState.Disabled, L.T("Medición de FPS desactivada."));
 
     public FpsMonitor(ILogger? logger = null)
     {
@@ -56,13 +56,13 @@ public sealed class FpsMonitor : IDisposable
             if (!ElevationHelper.IsElevated)
             {
                 _status = new FpsMonitorStatus(FpsMonitorState.RequiresElevation,
-                    "La medición de FPS usa ETW (como PresentMon) y requiere ejecutar la aplicación como administrador.");
+                    L.T("La medición de FPS usa ETW (como PresentMon) y requiere ejecutar la aplicación como administrador."));
                 return false;
             }
 
             try
             {
-                _status = new FpsMonitorStatus(FpsMonitorState.Starting, "Iniciando sesión ETW…");
+                _status = new FpsMonitorStatus(FpsMonitorState.Starting, L.T("Iniciando sesión ETW…"));
                 var session = new TraceEventSession(SessionName, TraceEventSessionOptions.Create)
                 {
                     StopOnDispose = true,
@@ -84,11 +84,11 @@ public sealed class FpsMonitor : IDisposable
                     catch (Exception ex)
                     {
                         _logger.LogWarning(ex, "La sesión ETW de FPS terminó con error");
-                        _status = new FpsMonitorStatus(FpsMonitorState.Failed, "La sesión ETW se detuvo: " + ex.Message);
+                        _status = new FpsMonitorStatus(FpsMonitorState.Failed, L.T("La sesión ETW se detuvo: ") + ex.Message);
                     }
                 }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
-                _status = new FpsMonitorStatus(FpsMonitorState.Running, "Midiendo FPS mediante eventos Present de ETW.");
+                _status = new FpsMonitorStatus(FpsMonitorState.Running, L.T("Midiendo FPS mediante eventos Present de ETW."));
                 _logger.LogInformation("Monitor de FPS iniciado");
                 return true;
             }
@@ -97,7 +97,7 @@ public sealed class FpsMonitor : IDisposable
                 _session?.Dispose();
                 _session = null;
                 _status = new FpsMonitorStatus(FpsMonitorState.RequiresElevation,
-                    "La medición de FPS usa ETW (como PresentMon) y requiere ejecutar la aplicación como administrador.");
+                    L.T("La medición de FPS usa ETW (como PresentMon) y requiere ejecutar la aplicación como administrador."));
                 return false;
             }
             catch (Exception ex)
@@ -105,7 +105,7 @@ public sealed class FpsMonitor : IDisposable
                 _session?.Dispose();
                 _session = null;
                 _logger.LogWarning(ex, "No se pudo iniciar la sesión ETW de FPS");
-                _status = new FpsMonitorStatus(FpsMonitorState.Failed, "No se pudo iniciar la sesión ETW: " + ex.Message);
+                _status = new FpsMonitorStatus(FpsMonitorState.Failed, L.T("No se pudo iniciar la sesión ETW: ") + ex.Message);
                 return false;
             }
         }
@@ -138,7 +138,7 @@ public sealed class FpsMonitor : IDisposable
             }
         }
 
-        _status = new FpsMonitorStatus(FpsMonitorState.Disabled, "Medición de FPS desactivada.");
+        _status = new FpsMonitorStatus(FpsMonitorState.Disabled, L.T("Medición de FPS desactivada."));
     }
 
     public void SetTrackedProcesses(IEnumerable<int> pids)

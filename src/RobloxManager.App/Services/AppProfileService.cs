@@ -46,7 +46,7 @@ public sealed class AppProfileService : IDisposable
 
     public event Action<AppProfileStatus>? StatusChanged;
 
-    public AppProfileStatus Status { get; private set; } = new(false, null, string.Empty, null, null, "Sin sesión", true);
+    public AppProfileStatus Status { get; private set; } = new(false, null, string.Empty, null, null, L.T("Sin sesión"), true);
 
     // ---------------- folder ----------------
 
@@ -76,7 +76,7 @@ public sealed class AppProfileService : IDisposable
     public void SetFolder(string folder)
     {
         _settings.SetRaw(KeyFolder, folder);
-        Refresh("Carpeta cambiada.", true);
+        Refresh(L.T("Carpeta cambiada."), true);
     }
 
     public IReadOnlyList<string> FindProfiles()
@@ -131,11 +131,11 @@ public sealed class AppProfileService : IDisposable
 
     public static string? ValidateName(string name) =>
         name.Length is < 3 or > 32 || !name.All(c => char.IsLetterOrDigit(c) || c is '_' or '-' or ' ')
-            ? "El nombre debe tener 3–32 caracteres (letras, números, espacio, _ o -)."
+            ? L.T("El nombre debe tener 3–32 caracteres (letras, números, espacio, _ o -).")
             : null;
 
     public static string? ValidatePassword(string password) =>
-        password.Length < 8 ? "La contraseña debe tener al menos 8 caracteres." : null;
+        password.Length < 8 ? L.T("La contraseña debe tener al menos 8 caracteres.") : null;
 
     /// <summary>Creates a new app profile from the current local configuration and signs in.</summary>
     public AppProfileStatus Create(string name, string password)
@@ -144,7 +144,7 @@ public sealed class AppProfileService : IDisposable
         if (ValidateName(name) is { } nameError) return Fail(nameError);
         if (ValidatePassword(password) is { } passError) return Fail(passError);
         string file = FileFor(name);
-        if (File.Exists(file)) return Fail("Ya existe un perfil con ese nombre en esta carpeta: usa «Iniciar sesión».");
+        if (File.Exists(file)) return Fail(L.T("Ya existe un perfil con ese nombre en esta carpeta: usa «Iniciar sesión»."));
 
         byte[] salt = PortableProfileCrypto.NewSalt();
         byte[] key = PortableProfileCrypto.DeriveKey(password, salt);
@@ -152,14 +152,14 @@ public sealed class AppProfileService : IDisposable
         WriteFile(file, name, BuildConfig(), key, salt, PortableProfileCrypto.Iterations);
         SaveSession(name, key, salt, PortableProfileCrypto.Iterations);
         _logger.LogInformation("Perfil de la app creado: {Name}", name);
-        return Refresh($"Perfil «{name}» creado. Tus ajustes y perfiles se guardan solos en {Folder}.", true);
+        return Refresh(L.F("Perfil «{0}» creado. Tus ajustes y perfiles se guardan solos en {1}.", name, Folder), true);
     }
 
     /// <summary>Signs in to an existing profile: its settings/profiles are merged into this PC.</summary>
     public AppProfileStatus Login(string name, string password)
     {
         string file = FileFor(name.Trim());
-        if (!File.Exists(file)) return Fail($"No se encontró el perfil «{name}» en {Folder}.");
+        if (!File.Exists(file)) return Fail(L.F("No se encontró el perfil «{0}» en {1}.", name, Folder));
         return LoginFromFile(file, password, remember: true);
     }
 
@@ -182,7 +182,7 @@ public sealed class AppProfileService : IDisposable
                 PushNow(); // write back the merged result
             }
 
-            return Refresh(remember ? $"Sesión iniciada como «{envelope.Name}». Configuración restaurada." : "Copia importada.", true);
+            return Refresh(remember ? L.F("Sesión iniciada como «{0}». Configuración restaurada.", envelope.Name) : L.T("Copia importada."), true);
         }
         catch (WrongPasswordException ex)
         {
@@ -190,7 +190,7 @@ public sealed class AppProfileService : IDisposable
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException or FormatException or UnauthorizedAccessException)
         {
-            return Fail("No se pudo leer el perfil: " + ex.Message);
+            return Fail(L.T("No se pudo leer el perfil: ") + ex.Message);
         }
     }
 
@@ -201,7 +201,7 @@ public sealed class AppProfileService : IDisposable
             _settings.SetRaw(k, null);
         }
 
-        return Refresh("Sesión cerrada. Tu perfil sigue guardado en la nube; esta configuración local se mantiene.", true);
+        return Refresh(L.T("Sesión cerrada. Tu perfil sigue guardado en la nube; esta configuración local se mantiene."), true);
     }
 
     /// <summary>Exports a password-protected copy (for users without a cloud folder, or as a backup).</summary>
@@ -212,7 +212,7 @@ public sealed class AppProfileService : IDisposable
         byte[] key = PortableProfileCrypto.DeriveKey(password, salt);
         string name = Path.GetFileNameWithoutExtension(path);
         WriteFile(path, name, BuildConfig(), key, salt, PortableProfileCrypto.Iterations);
-        return Refresh($"Copia exportada a {path}.", true);
+        return Refresh(L.F("Copia exportada a {0}.", path), true);
     }
 
     // ---------------- sync ----------------
@@ -252,7 +252,7 @@ public sealed class AppProfileService : IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning("No se pudo guardar el perfil de la app: {Message}", ex.Message);
-            return Refresh("No se pudo guardar en la nube: " + ex.Message, false);
+            return Refresh(L.T("No se pudo guardar en la nube: ") + ex.Message, false);
         }
     }
 
@@ -262,7 +262,7 @@ public sealed class AppProfileService : IDisposable
         var session = LoadSession();
         if (session is null)
         {
-            Refresh("Sin sesión", true);
+            Refresh(L.T("Sin sesión"), true);
             return false;
         }
 
@@ -279,24 +279,24 @@ public sealed class AppProfileService : IDisposable
             long last = long.TryParse(_settings.GetRaw(KeyLastSync), out long t) ? t : 0;
             if (envelope.UpdatedUtc.Ticks <= last)
             {
-                Refresh("Al día.", true);
+                Refresh(L.T("Al día."), true);
                 return false;
             }
 
             var config = PortableProfileCrypto.Open(envelope, session.Value.Key);
             Import(config, replace: true);
             _settings.SetRaw(KeyLastSync, envelope.UpdatedUtc.Ticks.ToString(CultureInfo.InvariantCulture));
-            Refresh($"Configuración actualizada desde la nube ({envelope.UpdatedUtc.ToLocalTime():dd/MM HH:mm}).", true);
+            Refresh(L.F("Configuración actualizada desde la nube ({0:dd/MM HH:mm}).", envelope.UpdatedUtc.ToLocalTime()), true);
             return true;
         }
         catch (WrongPasswordException)
         {
-            Refresh("La contraseña del perfil cambió en otro PC: vuelve a iniciar sesión.", false);
+            Refresh(L.T("La contraseña del perfil cambió en otro PC: vuelve a iniciar sesión."), false);
             return false;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException or FormatException or UnauthorizedAccessException)
         {
-            Refresh("No se pudo leer el perfil de la nube: " + ex.Message, false);
+            Refresh(L.T("No se pudo leer el perfil de la nube: ") + ex.Message, false);
             return false;
         }
     }

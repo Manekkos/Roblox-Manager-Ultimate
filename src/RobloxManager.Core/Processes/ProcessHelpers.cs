@@ -86,19 +86,19 @@ public static class ProcessHelpers
         {
             if (!TryGetCreationTime(handle, out long creation) || creation != identity.CreationTimeFileTime)
             {
-                throw new InvalidOperationException("El PID pertenece ahora a otro proceso (la instancia original terminó).");
+                throw new InvalidOperationException(L.T("El PID pertenece ahora a otro proceso (la instancia original terminó)."));
             }
 
             string? path = TryGetImagePath(handle);
             if (!string.IsNullOrEmpty(identity.ExecutablePath) && path is not null &&
                 !string.Equals(path, identity.ExecutablePath, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException("La ruta del ejecutable no coincide con la instancia registrada.");
+                throw new InvalidOperationException(L.T("La ruta del ejecutable no coincide con la instancia registrada."));
             }
 
             if (HasExited(handle))
             {
-                throw new InvalidOperationException("La instancia ya ha terminado.");
+                throw new InvalidOperationException(L.T("La instancia ya ha terminado."));
             }
 
             return handle;
@@ -139,14 +139,14 @@ public static class ProcessHelpers
     public static string DescribeWin32Error(int error) => error switch
     {
         NativeMethods.ERROR_ACCESS_DENIED =>
-            "Acceso denegado (5). El proceso puede estar protegido, pertenecer a otro usuario/nivel de integridad, " +
-            "o estar en un Job que no admite anidamiento. Ejecutar como administrador puede ayudar si el proceso está elevado.",
+            L.T("Acceso denegado (5). El proceso puede estar protegido, pertenecer a otro usuario/nivel de integridad, ") +
+            L.T("o estar en un Job que no admite anidamiento. Ejecutar como administrador puede ayudar si el proceso está elevado."),
         NativeMethods.ERROR_INVALID_PARAMETER =>
-            "Parámetro no válido (87). Windows rechazó el valor (p. ej. límite fuera de rango o afinidad fuera de los procesadores disponibles).",
-        NativeMethods.ERROR_NOT_SUPPORTED => "Operación no soportada por esta versión de Windows (50).",
-        NativeMethods.ERROR_INVALID_HANDLE => "Handle no válido (6): la instancia probablemente terminó.",
-        NativeMethods.ERROR_NOT_ENOUGH_QUOTA => "Cuota insuficiente (1816).",
-        1314 => "Falta un privilegio de Windows (1314): esta operación requiere ejecutar como administrador.",
+            L.T("Parámetro no válido (87). Windows rechazó el valor (p. ej. límite fuera de rango o afinidad fuera de los procesadores disponibles)."),
+        NativeMethods.ERROR_NOT_SUPPORTED => L.T("Operación no soportada por esta versión de Windows (50)."),
+        NativeMethods.ERROR_INVALID_HANDLE => L.T("Handle no válido (6): la instancia probablemente terminó."),
+        NativeMethods.ERROR_NOT_ENOUGH_QUOTA => L.T("Cuota insuficiente (1816)."),
+        1314 => L.T("Falta un privilegio de Windows (1314): esta operación requiere ejecutar como administrador."),
         _ => $"{new Win32Exception(error).Message} ({error})",
     };
 }

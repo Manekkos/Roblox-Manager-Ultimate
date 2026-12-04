@@ -123,7 +123,7 @@ public sealed class MonitoringService : IDisposable
         GpuSnapshot gpu;
         if (!_gpuEnabled)
         {
-            gpu = GpuSnapshot.Unavailable("Monitorización de GPU desactivada en Settings.");
+            gpu = GpuSnapshot.Unavailable(L.T("Monitorización de GPU desactivada en Settings."));
         }
         else
         {
@@ -134,7 +134,7 @@ public sealed class MonitoringService : IDisposable
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Lectura de GPU fallida");
-                gpu = GpuSnapshot.Unavailable("Error leyendo contadores de GPU: " + ex.Message);
+                gpu = GpuSnapshot.Unavailable(L.T("Error leyendo contadores de GPU: ") + ex.Message);
             }
         }
 

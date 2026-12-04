@@ -39,7 +39,7 @@ public sealed partial class AppAccountViewModel : ObservableObject
     [ObservableProperty] private string? _profileName;
     [ObservableProperty] private string _folder = string.Empty;
     [ObservableProperty] private string? _filePath;
-    [ObservableProperty] private string _lastSyncText = "Nunca";
+    [ObservableProperty] private string _lastSyncText = L.T("Nunca");
     [ObservableProperty] private string? _statusMessage;
     [ObservableProperty] private bool _statusOk = true;
     [ObservableProperty] private bool _isCloudFolder;
@@ -48,7 +48,7 @@ public sealed partial class AppAccountViewModel : ObservableObject
     [ObservableProperty] private bool _isBusy;
 
     /// <summary>Short text for the sidebar card.</summary>
-    [ObservableProperty] private string _sidebarText = "Sin sesión · toca para crear tu perfil";
+    [ObservableProperty] private string _sidebarText = L.T("Sin sesión · toca para crear tu perfil");
 
     private void Apply(AppProfileStatus s)
     {
@@ -56,11 +56,11 @@ public sealed partial class AppAccountViewModel : ObservableObject
         ProfileName = s.Name;
         Folder = s.Folder;
         FilePath = s.FilePath;
-        LastSyncText = s.LastSyncUtc is { } t ? t.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss") : "Nunca";
+        LastSyncText = s.LastSyncUtc is { } t ? t.ToLocalTime().ToString(L.T("dd/MM/yyyy HH:mm:ss")) : L.T("Nunca");
         StatusMessage = s.Message;
         StatusOk = s.Ok;
         IsCloudFolder = AppProfileService.IsCloudFolder(s.Folder);
-        SidebarText = s.LoggedIn ? $"{s.Name} · {(s.Ok ? "sincronizado" : "error de sincronización")}" : "Sin sesión · toca para crear tu perfil";
+        SidebarText = s.LoggedIn ? $"{s.Name} · {(s.Ok ? L.T("sincronizado") : L.T("error de sincronización"))}" : L.T("Sin sesión · toca para crear tu perfil");
     }
 
     public void RefreshProfiles()
@@ -86,7 +86,7 @@ public sealed partial class AppAccountViewModel : ObservableObject
     {
         if (password != repeat)
         {
-            _toasts.Show("Las contraseñas no coinciden", "Escribe la misma contraseña dos veces.", ToastKind.Warning);
+            _toasts.Show(L.T("Las contraseñas no coinciden"), L.T("Escribe la misma contraseña dos veces."), ToastKind.Warning);
             return;
         }
 
@@ -95,7 +95,7 @@ public sealed partial class AppAccountViewModel : ObservableObject
         {
             string name = NewName;
             var s = await Task.Run(() => _service.Create(name, password));
-            _toasts.Show(s.Ok ? "Perfil creado" : "No se pudo crear", s.Message, s.Ok ? ToastKind.Success : ToastKind.Warning, 8);
+            _toasts.Show(s.Ok ? L.T("Perfil creado") : L.T("No se pudo crear"), s.Message, s.Ok ? ToastKind.Success : ToastKind.Warning, 8);
             RefreshProfiles();
         }
         finally
@@ -108,7 +108,7 @@ public sealed partial class AppAccountViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(LoginName))
         {
-            _toasts.Show("Elige un perfil", "No hay perfiles en la carpeta seleccionada. Crea uno o cambia de carpeta.", ToastKind.Info);
+            _toasts.Show(L.T("Elige un perfil"), L.T("No hay perfiles en la carpeta seleccionada. Crea uno o cambia de carpeta."), ToastKind.Info);
             return;
         }
 
@@ -122,7 +122,7 @@ public sealed partial class AppAccountViewModel : ObservableObject
                 ReloadEverything();
             }
 
-            _toasts.Show(s.Ok ? "Sesión iniciada" : "No se pudo iniciar sesión", s.Message, s.Ok ? ToastKind.Success : ToastKind.Warning, 8);
+            _toasts.Show(s.Ok ? L.T("Sesión iniciada") : L.T("No se pudo iniciar sesión"), s.Message, s.Ok ? ToastKind.Success : ToastKind.Warning, 8);
         }
         finally
         {
@@ -141,7 +141,7 @@ public sealed partial class AppAccountViewModel : ObservableObject
                 ReloadEverything();
             }
 
-            _toasts.Show(s.Ok ? "Copia importada" : "No se pudo importar", s.Message, s.Ok ? ToastKind.Success : ToastKind.Warning, 8);
+            _toasts.Show(s.Ok ? L.T("Copia importada") : L.T("No se pudo importar"), s.Message, s.Ok ? ToastKind.Success : ToastKind.Warning, 8);
         }
         finally
         {
@@ -155,7 +155,7 @@ public sealed partial class AppAccountViewModel : ObservableObject
         try
         {
             var s = await Task.Run(() => _service.Export(file, password));
-            _toasts.Show(s.Ok ? "Copia exportada" : "No se pudo exportar", s.Message, s.Ok ? ToastKind.Success : ToastKind.Warning, 8);
+            _toasts.Show(s.Ok ? L.T("Copia exportada") : L.T("No se pudo exportar"), s.Message, s.Ok ? ToastKind.Success : ToastKind.Warning, 8);
         }
         finally
         {
@@ -176,7 +176,7 @@ public sealed partial class AppAccountViewModel : ObservableObject
             }
 
             var s = await Task.Run(_service.PushNow);
-            _toasts.Show(s.Ok ? "Sincronizado" : "Error al sincronizar", s.Message, s.Ok ? ToastKind.Success : ToastKind.Warning, 5);
+            _toasts.Show(s.Ok ? L.T("Sincronizado") : L.T("Error al sincronizar"), s.Message, s.Ok ? ToastKind.Success : ToastKind.Warning, 5);
         }
         finally
         {
@@ -187,7 +187,7 @@ public sealed partial class AppAccountViewModel : ObservableObject
     [RelayCommand]
     private void Logout()
     {
-        if (_dialogs.Confirm("Cerrar sesión", "Tu perfil seguirá guardado en la nube. Este PC dejará de sincronizarse hasta que vuelvas a iniciar sesión. ¿Continuar?", "Cerrar sesión"))
+        if (_dialogs.Confirm(L.T("Cerrar sesión"), L.T("Tu perfil seguirá guardado en la nube. Este PC dejará de sincronizarse hasta que vuelvas a iniciar sesión. ¿Continuar?"), L.T("Cerrar sesión")))
         {
             _service.Logout();
         }
@@ -196,7 +196,7 @@ public sealed partial class AppAccountViewModel : ObservableObject
     [RelayCommand]
     private void ChangeFolder()
     {
-        var dialog = new OpenFolderDialog { Title = "Carpeta donde guardar tu perfil (OneDrive, Google Drive, Dropbox…)", InitialDirectory = Folder };
+        var dialog = new OpenFolderDialog { Title = L.T("Carpeta donde guardar tu perfil (OneDrive, Google Drive, Dropbox…)"), InitialDirectory = Folder };
         if (dialog.ShowDialog() == true)
         {
             _service.SetFolder(dialog.FolderName);

@@ -68,7 +68,7 @@ public sealed class DiscordPresenceService : IDisposable
 
                 StatusChanged?.Invoke(!settings.DiscordRichPresenceEnabled
                     ? "Desactivado."
-                    : "Falta el Application ID de Discord (Settings → Discord).");
+                    : L.T("Falta el Application ID de Discord (Settings → Discord)."));
                 return;
             }
 
@@ -101,18 +101,18 @@ public sealed class DiscordPresenceService : IDisposable
             int accounts = _store.Accounts.Count;
             int open = _store.Latest?.Instances.Count(i => i.Process.Status is InstanceStatus.Running or InstanceStatus.NotResponding) ?? 0;
             long seconds = _playtime.GetSummary(DateTime.Now).Sum(p => p.TotalSeconds) + _tracker.PendingSeconds().Values.Sum();
-            details = accounts == 1 ? "Gestionando 1 cuenta de Roblox" : $"Gestionando {accounts} cuentas de Roblox";
-            state = (open == 0 ? "Sin instancias abiertas" : open == 1 ? "1 instancia jugando" : $"{open} instancias jugando") +
-                    $" · {(seconds / 3600.0).ToString("0.#", CultureInfo.GetCultureInfo("es-ES"))} h en total";
+            details = accounts == 1 ? L.T("Gestionando 1 cuenta de Roblox") : L.F("Gestionando {0} cuentas de Roblox", accounts);
+            state = (open == 0 ? L.T("Sin instancias abiertas") : open == 1 ? L.T("1 instancia jugando") : L.F("{0} instancias jugando", open)) +
+                    L.F(" · {0:0.#} h en total", seconds / 3600.0);
         }
         else
         {
-            details = "Gestor de cuentas y recursos para Roblox";
+            details = L.T("Gestor de cuentas y recursos para Roblox");
         }
 
         var buttons = string.IsNullOrEmpty(DownloadUrl)
             ? Array.Empty<DiscordButton>()
-            : new[] { new DiscordButton("Descargar la app", DownloadUrl) };
+            : new[] { new DiscordButton(L.T("Descargar la app"), DownloadUrl) };
 
         return new DiscordActivity
         {
@@ -120,7 +120,7 @@ public sealed class DiscordPresenceService : IDisposable
             State = state,
             Start = _startedAt,
             LargeImageKey = "logo",
-            LargeImageText = $"Roblox Manager Ultimate v{version} · {OwnerCredit}",
+            LargeImageText = L.F("Roblox Manager Ultimate v{0} · {1}", version, OwnerCredit),
             SmallImageKey = "badge",
             SmallImageText = OwnerCredit,
             Buttons = buttons,

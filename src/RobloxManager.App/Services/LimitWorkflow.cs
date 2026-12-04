@@ -16,23 +16,23 @@ public sealed class LimitWorkflow(InstanceService instances, DialogService dialo
         var result = await instances.ApplyLimitsAsync(item, request, profileId);
         if (result.ConfirmationRequired is { } question)
         {
-            if (!dialogs.Confirm("Confirmar límite de memoria", question, "Aplicar igualmente", danger: true))
+            if (!dialogs.Confirm(L.T("Confirmar límite de memoria"), question, L.T("Aplicar igualmente"), danger: true))
             {
-                toasts.Show("Cancelado", "No se aplicó ningún cambio.", ToastKind.Info, 3);
+                toasts.Show(L.T("Cancelado"), L.T("No se aplicó ningún cambio."), ToastKind.Info, 3);
                 return null;
             }
 
             result = await instances.ApplyLimitsAsync(item, request with { AllowBelowCurrentUsage = true }, profileId);
         }
 
-        Report(item, result, "Límites aplicados");
+        Report(item, result, L.T("Límites aplicados"));
         return result;
     }
 
     public async Task<LimitApplyResult> RemoveAsync(InstanceItemViewModel item)
     {
         var result = await instances.RemoveLimitsAsync(item);
-        Report(item, result, "Límites eliminados");
+        Report(item, result, L.T("Límites eliminados"));
         return result;
     }
 
@@ -40,16 +40,16 @@ public sealed class LimitWorkflow(InstanceService instances, DialogService dialo
     {
         if (result.Success)
         {
-            toasts.Show(successTitle, $"{item.DisplayName} (PID {item.Pid}) — verificado con Windows.", ToastKind.Success);
+            toasts.Show(successTitle, L.F("{0} (PID {1}) — verificado con Windows.", item.DisplayName, item.Pid), ToastKind.Success);
         }
         else if (result.PartialSuccess)
         {
-            toasts.Show("Aplicado parcialmente", "Algunas operaciones fallaron. Revisa el detalle en la tarjeta.", ToastKind.Warning, 8);
+            toasts.Show(L.T("Aplicado parcialmente"), L.T("Algunas operaciones fallaron. Revisa el detalle en la tarjeta."), ToastKind.Warning, 8);
         }
         else
         {
             var firstError = result.Operations.FirstOrDefault(o => !o.Success);
-            toasts.Show("No se pudo aplicar", firstError?.Message ?? "Error desconocido.", ToastKind.Error, 10);
+            toasts.Show(L.T("No se pudo aplicar"), firstError?.Message ?? L.T("Error desconocido."), ToastKind.Error, 10);
         }
     }
 }

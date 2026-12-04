@@ -59,13 +59,13 @@ public sealed partial class GpuMonitor : IDisposable
         {
             if (!BuildQuery())
             {
-                return GpuSnapshot.Unavailable(_unavailableReason ?? "Contadores de GPU no disponibles.");
+                return GpuSnapshot.Unavailable(_unavailableReason ?? L.T("Contadores de GPU no disponibles."));
             }
         }
 
         if (PdhNative.PdhCollectQueryData(_query!) != 0)
         {
-            return GpuSnapshot.Unavailable("No se pudieron leer los contadores de GPU.");
+            return GpuSnapshot.Unavailable(L.T("No se pudieron leer los contadores de GPU."));
         }
 
         if (!_primed)
@@ -109,7 +109,7 @@ public sealed partial class GpuMonitor : IDisposable
             int pid = int.Parse(m.Groups["pid"].Value);
             string luid = m.Groups["luid"].Value;
             string key = $"{luid}|{m.Groups["phys"].Value}|{m.Groups["eng"].Value}";
-            string type = string.IsNullOrWhiteSpace(m.Groups["type"].Value) ? "Otro" : m.Groups["type"].Value;
+            string type = string.IsNullOrWhiteSpace(m.Groups["type"].Value) ? L.T("Otro") : m.Groups["type"].Value;
 
             engineTotals[key] = engineTotals.GetValueOrDefault(key) + value;
             engineAdapter[key] = luid;
@@ -210,7 +210,7 @@ public sealed partial class GpuMonitor : IDisposable
         return new GpuSnapshot
         {
             IsAvailable = engines.Count > 0 || adapters.Count > 0,
-            UnavailableReason = engines.Count > 0 || adapters.Count > 0 ? null : "Sin datos de GPU (¿WDDM 2.x?).",
+            UnavailableReason = engines.Count > 0 || adapters.Count > 0 ? null : L.T("Sin datos de GPU (¿WDDM 2.x?)."),
             TotalUtilizationPercent = total,
             TotalDedicatedUsedBytes = adapters.Any(a => a.DedicatedUsedBytes.HasValue) ? adapters.Sum(a => a.DedicatedUsedBytes ?? 0) : null,
             TotalDedicatedBytes = adapters.Any(a => a.DedicatedTotalBytes.HasValue) ? adapters.Sum(a => a.DedicatedTotalBytes ?? 0) : null,
@@ -253,14 +253,14 @@ public sealed partial class GpuMonitor : IDisposable
         if (status != 0)
         {
             query.Dispose();
-            _unavailableReason = $"PdhOpenQuery falló (0x{status:X8}).";
+            _unavailableReason = L.F("PdhOpenQuery falló (0x{0:X8}).", status);
             return false;
         }
 
         if (PdhNative.PdhAddEnglishCounterW(query, @"\GPU Engine(*)\Utilization Percentage", IntPtr.Zero, out _engineCounter) != 0)
         {
             query.Dispose();
-            _unavailableReason = "Este sistema no expone los contadores \"GPU Engine\" (requiere Windows 10 1709+ y controlador WDDM 2.x).";
+            _unavailableReason = L.T("Este sistema no expone los contadores \"GPU Engine\" (requiere Windows 10 1709+ y controlador WDDM 2.x).");
             return false;
         }
 

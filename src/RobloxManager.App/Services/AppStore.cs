@@ -57,10 +57,10 @@ public sealed partial class AppStore : ObservableObject
 
             item.AccountName = item.AccountId is { } aid && Accounts.FirstOrDefault(a => a.Id == aid) is { } acc
                 ? acc.Title
-                : "Sin cuenta asociada";
+                : L.T("Sin cuenta asociada");
             item.ProfileName = item.ProfileId is { } pid && Profiles.FirstOrDefault(p => p.Id == pid) is { } prof
                 ? prof.Name
-                : "Sin perfil";
+                : L.T("Sin perfil");
 
             item.Update(metrics, Settings.MemoryWarningPercent, snapshot.FpsStatus);
         }

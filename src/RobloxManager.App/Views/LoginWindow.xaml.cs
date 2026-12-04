@@ -28,7 +28,7 @@ public partial class LoginWindow : Window
         _profileDir = Path.Combine(tempRoot, Guid.NewGuid().ToString("N"));
         if (expectedUser is not null)
         {
-            HeaderText.Text = $"Vuelve a iniciar sesión como {expectedUser}";
+            HeaderText.Text = L.F("Vuelve a iniciar sesión como {0}", expectedUser);
         }
 
         Loaded += async (_, _) => await InitializeAsync();
@@ -71,18 +71,18 @@ public partial class LoginWindow : Window
             core.NavigationCompleted += (_, _) =>
             {
                 Overlay.Visibility = Visibility.Collapsed;
-                StatusText.Text = "Completa el inicio de sesión (y el captcha si aparece).";
+                StatusText.Text = L.T("Completa el inicio de sesión (y el captcha si aparece).");
             };
             core.Navigate(LoginUrl);
             _poll.Start();
         }
         catch (WebView2RuntimeNotFoundException)
         {
-            ShowError("Falta Microsoft Edge WebView2 Runtime.", "Instálalo desde https://go.microsoft.com/fwlink/p/?LinkId=2124703 y vuelve a intentarlo.");
+            ShowError(L.T("Falta Microsoft Edge WebView2 Runtime."), L.T("Instálalo desde https://go.microsoft.com/fwlink/p/?LinkId=2124703 y vuelve a intentarlo."));
         }
         catch (Exception ex)
         {
-            ShowError("No se pudo abrir el navegador integrado.", ex.Message);
+            ShowError(L.T("No se pudo abrir el navegador integrado."), ex.Message);
         }
     }
 
@@ -103,11 +103,11 @@ public partial class LoginWindow : Window
                 return;
             }
 
-            StatusText.Text = "Sesión detectada, comprobando con Roblox…";
+            StatusText.Text = L.T("Sesión detectada, comprobando con Roblox…");
             var user = await _client.GetAuthenticatedUserAsync(session);
             if (user is null)
             {
-                StatusText.Text = "Roblox aún no ha completado el inicio de sesión…";
+                StatusText.Text = L.T("Roblox aún no ha completado el inicio de sesión…");
                 return;
             }
 
@@ -119,7 +119,7 @@ public partial class LoginWindow : Window
         }
         catch (HttpRequestException)
         {
-            StatusText.Text = "Sin conexión con roblox.com; reintentando…";
+            StatusText.Text = L.T("Sin conexión con roblox.com; reintentando…");
         }
         finally
         {
@@ -146,7 +146,7 @@ public partial class LoginWindow : Window
         Overlay.Visibility = Visibility.Visible;
         OverlayText.Text = title;
         OverlayDetail.Text = detail;
-        StatusText.Text = "No disponible";
+        StatusText.Text = L.T("No disponible");
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;

@@ -86,7 +86,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool IsElevated { get; } = ElevationHelper.IsElevated;
 
-    public string ElevationText => IsElevated ? "Administrador" : "Usuario estándar";
+    public string ElevationText => IsElevated ? L.T("Administrador") : L.T("Usuario estándar");
 
     public string VersionText => $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
 

@@ -50,11 +50,11 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public string DataFolder => _paths.Root;
 
-    public string DatabaseInfo => $"{_db.DatabasePath} (esquema v{_db.GetSchemaVersion()})";
+    public string DatabaseInfo => L.F("{0} (esquema v{1})", _db.DatabasePath, _db.GetSchemaVersion());
 
-    public string ElevationText => ElevationHelper.IsElevated ? "Ejecutando como administrador" : "Ejecutando como usuario estándar (recomendado)";
+    public string ElevationText => ElevationHelper.IsElevated ? L.T("Ejecutando como administrador") : L.T("Ejecutando como usuario estándar (recomendado)");
 
-    public string HardwareText => $"{ProcessHelpers.LogicalProcessorCount} procesadores lógicos · GPU: {string.Join(", ", _gpu.AdapterNames.DefaultIfEmpty("N/D"))}";
+    public string HardwareText => L.F("{0} procesadores lógicos · GPU: {1}", ProcessHelpers.LogicalProcessorCount, string.Join(", ", _gpu.AdapterNames.DefaultIfEmpty(Format.NotAvailable)));
 
     [ObservableProperty] private int _refreshIntervalMs;
     [ObservableProperty] private string _targetProcessNames = string.Empty;
@@ -76,16 +76,63 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _discordEnabled;
     [ObservableProperty] private bool _discordShowStats;
     [ObservableProperty] private string _discordApplicationId = string.Empty;
-    [ObservableProperty] private string _discordStatus = "Iniciando…";
+    [ObservableProperty] private string _discordStatus = L.T("Iniciando…");
+
+    /// <summary>Languages offered in Settings, each written in its own language.</summary>
+    public IReadOnlyList<LanguageOption> Languages { get; } = new[]
+    {
+        new LanguageOption(L.Spanish, "Español"),
+        new LanguageOption(L.English, "English"),
+    };
+
+    private LanguageOption? _selectedLanguage;
+
+    /// <summary>The language of the interface. Changing it saves the choice and offers to restart the app to apply it.</summary>
+    public LanguageOption? SelectedLanguage
+    {
+        get => _selectedLanguage ??= Languages.FirstOrDefault(l => l.Code == L.Code);
+        set
+        {
+            if (value is null || value.Code == SelectedLanguage?.Code)
+            {
+                return;
+            }
+
+            if (!L.SaveChoice(value.Code))
+            {
+                _toasts.Show("Idioma / Language", "No se pudo guardar el idioma. / The language could not be saved.", ToastKind.Error, 8);
+                OnPropertyChanged();
+                return;
+            }
+
+            _selectedLanguage = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(LanguagePending));
+
+            // Shown in both languages: the user may not read the current one.
+            if (_dialogs.Confirm("Idioma / Language",
+                    "La app se reiniciará para aplicar el idioma.\nThe app will restart to apply the language.\n\n¿Reiniciar ahora? / Restart now?",
+                    "Reiniciar / Restart"))
+            {
+                App.Restart();
+            }
+        }
+    }
+
+    /// <summary>True when a language was chosen but the app has not restarted yet.</summary>
+    public bool LanguagePending => SelectedLanguage is { } l && l.Code != L.Code;
+
+    [RelayCommand]
+    private void RestartToApplyLanguage() => App.Restart();
 
     private void UpdateMultiInstanceStatus()
     {
         (MultiInstanceStatusKey, MultiInstanceStatus) = _multiInstance.State switch
         {
-            MultiInstanceState.Active => ("ok", "Activa: puedes abrir varias cuentas a la vez."),
-            MultiInstanceState.BlockedByRunningRoblox => ("warn", "Bloqueada: Roblox ya estaba abierto (quizá en la bandeja). Ciérralo del todo y pulsa «Activar ahora»."),
-            MultiInstanceState.Failed => ("error", "No se pudo activar (consulta los registros)."),
-            _ => ("muted", "Desactivada: Roblox solo permitirá una instancia."),
+            MultiInstanceState.Active => ("ok", L.T("Activa: puedes abrir varias cuentas a la vez.")),
+            MultiInstanceState.BlockedByRunningRoblox => ("warn", L.T("Bloqueada: Roblox ya estaba abierto (quizá en la bandeja). Ciérralo del todo y pulsa «Activar ahora».")),
+            MultiInstanceState.Failed => ("error", L.T("No se pudo activar (consulta los registros).")),
+            _ => ("muted", L.T("Desactivada: Roblox solo permitirá una instancia.")),
         };
     }
 
@@ -94,7 +141,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         var state = _multiInstance.Enable();
         UpdateMultiInstanceStatus();
-        _toasts.Show(state == MultiInstanceState.Active ? "Varias instancias activas" : "No se pudo activar", MultiInstanceStatus,
+        _toasts.Show(state == MultiInstanceState.Active ? L.T("Varias instancias activas") : L.T("No se pudo activar"), MultiInstanceStatus,
             state == MultiInstanceState.Active ? ToastKind.Success : ToastKind.Warning, 8);
     }
 
@@ -123,7 +170,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             if (t.IsCompletedSuccessfully)
             {
-                HistoryCountText = $"{t.Result:N0} muestras guardadas";
+                HistoryCountText = L.F("{0:N0} muestras guardadas", t.Result);
             }
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }
@@ -136,7 +183,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             if (!long.TryParse(DefaultPlaceIdText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out long id) || id <= 0)
             {
-                _toasts.Show("Place ID no válido", "Debe ser un número positivo.", ToastKind.Warning);
+                _toasts.Show(L.T("Place ID no válido"), L.T("Debe ser un número positivo."), ToastKind.Warning);
                 return;
             }
 
@@ -172,7 +219,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         if (s.GetTargetProcessNames().Any(n => n.Contains('\\') || n.Contains('/')))
         {
-            _toasts.Show("Nombre no válido", "Indica solo nombres de ejecutable (p. ej. RobloxPlayerBeta.exe), sin rutas.", ToastKind.Warning);
+            _toasts.Show(L.T("Nombre no válido"), L.T("Indica solo nombres de ejecutable (p. ej. RobloxPlayerBeta.exe), sin rutas."), ToastKind.Warning);
             return;
         }
 
@@ -182,7 +229,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Load();
         _discord.Refresh();
         _appProfile.MarkDirty();
-        _toasts.Show("Configuración guardada", "Los cambios se aplicaron inmediatamente.", ToastKind.Success, 3);
+        _toasts.Show(L.T("Configuración guardada"), L.T("Los cambios se aplicaron inmediatamente."), ToastKind.Success, 3);
     }
 
     public void ApplyRuntime(RobloxManager.Core.Models.AppSettings s)
@@ -204,7 +251,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void Reset()
     {
-        if (!_dialogs.Confirm("Restablecer", "¿Restablecer todos los valores de configuración a los predeterminados?"))
+        if (!_dialogs.Confirm(L.T("Restablecer"), L.T("¿Restablecer todos los valores de configuración a los predeterminados?")))
         {
             return;
         }
@@ -229,13 +276,19 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task ClearHistoryAsync()
     {
-        if (!_dialogs.Confirm("Borrar historial", "Se eliminarán todas las muestras de rendimiento guardadas. ¿Continuar?", "Borrar", danger: true))
+        if (!_dialogs.Confirm(L.T("Borrar historial"), L.T("Se eliminarán todas las muestras de rendimiento guardadas. ¿Continuar?"), L.T("Borrar"), danger: true))
         {
             return;
         }
 
         int deleted = await Task.Run(() => _history.PurgeOlderThan(DateTime.UtcNow.AddMinutes(1)));
-        HistoryCountText = "0 muestras guardadas";
-        _toasts.Show("Historial borrado", $"{deleted:N0} muestras eliminadas.", ToastKind.Success, 3);
+        HistoryCountText = L.T("0 muestras guardadas");
+        _toasts.Show(L.T("Historial borrado"), L.F("{0:N0} muestras eliminadas.", deleted), ToastKind.Success, 3);
     }
+}
+
+/// <summary>A language the interface can be shown in (<see cref="Name"/> is written in that language).</summary>
+public sealed record LanguageOption(string Code, string Name)
+{
+    public override string ToString() => Name;
 }

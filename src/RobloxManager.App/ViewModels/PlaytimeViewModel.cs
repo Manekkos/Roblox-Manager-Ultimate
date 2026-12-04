@@ -24,8 +24,8 @@ public sealed class PlaytimeRow
     public long TotalSeconds { get; init; }
     public long RecentSeconds { get; init; }
     public string TotalText => PlaytimeViewModel.Hours(TotalSeconds);
-    public string RecentText => RecentSeconds > 0 ? $"{PlaytimeViewModel.Hours(RecentSeconds)} en las últimas 2 semanas" : "Sin actividad en 2 semanas";
-    public string LastPlayedText { get; init; } = "Nunca";
+    public string RecentText => RecentSeconds > 0 ? L.F("{0} en las últimas 2 semanas", PlaytimeViewModel.Hours(RecentSeconds)) : L.T("Sin actividad en 2 semanas");
+    public string LastPlayedText { get; init; } = L.T("Nunca");
     public double Share { get; init; }
     public bool PlayingNow { get; init; }
 
@@ -50,7 +50,7 @@ public sealed class ShareCardData
 /// <summary>Playtime: total across all accounts, per account, last two weeks, and a shareable snapshot.</summary>
 public sealed partial class PlaytimeViewModel : ObservableObject
 {
-    private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-ES");
+    private static CultureInfo Es => L.Culture;
 
     private readonly PlaytimeRepository _repo;
     private readonly PlaytimeTracker _tracker;
@@ -80,7 +80,7 @@ public sealed partial class PlaytimeViewModel : ObservableObject
 
     public SeriesBuffer DailySeries { get; } = new(14);
 
-    public static string SnapshotsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Roblox Manager Ultimate");
+    public static string SnapshotsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), L.T("Roblox Manager Ultimate"));
 
     [ObservableProperty] private string _totalText = "0 h";
     [ObservableProperty] private string _recentText = "0 h";
@@ -126,7 +126,7 @@ public sealed partial class PlaytimeViewModel : ObservableObject
                 AvatarPath = r.AvatarPath,
                 TotalSeconds = r.Total,
                 RecentSeconds = r.Recent,
-                LastPlayedText = isPlaying ? "Jugando ahora" : r.LastPlayed is { } d ? $"Última vez: {d:dd/MM/yyyy}" : "Sin datos todavía",
+                LastPlayedText = isPlaying ? L.T("Jugando ahora") : r.LastPlayed is { } d ? L.F("Última vez: {0:dd/MM/yyyy}", d) : L.T("Sin datos todavía"),
                 Share = (double)r.Total / max,
                 PlayingNow = isPlaying,
                 IsRemoved = r.AccountId is null,
@@ -136,8 +136,8 @@ public sealed partial class PlaytimeViewModel : ObservableObject
 
         TotalText = Hours(total);
         RecentText = Hours(rows.Sum(r => r.Recent));
-        AccountsText = rows.Count == 1 ? "1 cuenta" : $"{rows.Count} cuentas";
-        TopText = rows.FirstOrDefault(r => r.Total > 0) is { } top ? $"La más jugada: {top.Title} ({Hours(top.Total)})" : "Aún no hay horas registradas";
+        AccountsText = L.Plural(rows.Count, "{0} cuenta", "{0} cuentas");
+        TopText = rows.FirstOrDefault(r => r.Total > 0) is { } top ? L.F("La más jugada: {0} ({1})", top.Title, Hours(top.Total)) : L.T("Aún no hay horas registradas");
         DailySeries.ReplaceAll(_repo.GetDaily(DateTime.Now, 14).Select(d => d.Seconds / 3600.0));
     }
 
@@ -154,11 +154,11 @@ public sealed partial class PlaytimeViewModel : ObservableObject
             CopyToClipboard(image, path);
             LastSnapshot = image;
             LastSnapshotPath = path;
-            _toasts.Show("Instantánea copiada", "Pégala en Discord o WhatsApp con Ctrl+V. También se guardó en Imágenes\\Roblox Manager Ultimate.", ToastKind.Success, 8);
+            _toasts.Show(L.T("Instantánea copiada"), L.T("Pégala en Discord o WhatsApp con Ctrl+V. También se guardó en Imágenes\\Roblox Manager Ultimate."), ToastKind.Success, 8);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {
-            _toasts.Show("No se pudo crear la imagen", ex.Message, ToastKind.Error, 8);
+            _toasts.Show(L.T("No se pudo crear la imagen"), ex.Message, ToastKind.Error, 8);
         }
     }
 
@@ -196,7 +196,7 @@ public sealed partial class PlaytimeViewModel : ObservableObject
             AccountsText = AccountsText,
             Rows = rows,
             HiddenCount = Math.Max(0, Rows.Count - MaxRows),
-            FooterText = $"Roblox Manager Ultimate · {DateTime.Now:dd/MM/yyyy}",
+            FooterText = L.F("Roblox Manager Ultimate · {0:dd/MM/yyyy}", DateTime.Now),
         };
     }
 

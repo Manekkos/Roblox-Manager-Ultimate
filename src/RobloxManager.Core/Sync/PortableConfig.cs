@@ -146,7 +146,7 @@ public sealed class PortableEnvelope
     public string Data { get; set; } = string.Empty;
 }
 
-public sealed class WrongPasswordException() : Exception("Contraseña incorrecta (o el archivo está dañado).");
+public sealed class WrongPasswordException() : Exception(L.T("Contraseña incorrecta (o el archivo está dañado)."));
 
 /// <summary>
 /// Password-based encryption for app profile files: PBKDF2-SHA256 (600 000 iterations) → AES-256-GCM.
@@ -189,10 +189,10 @@ public static class PortableProfileCrypto
 
     public static PortableEnvelope ReadEnvelope(string json)
     {
-        var envelope = JsonSerializer.Deserialize<PortableEnvelope>(json) ?? throw new InvalidDataException("Archivo de perfil vacío.");
+        var envelope = JsonSerializer.Deserialize<PortableEnvelope>(json) ?? throw new InvalidDataException(L.T("Archivo de perfil vacío."));
         if (envelope.Format != "roblox-manager-ultimate-profile" || envelope.Version != 1)
         {
-            throw new InvalidDataException("No es un archivo de perfil de Roblox Manager Ultimate compatible.");
+            throw new InvalidDataException(L.T("No es un archivo de perfil de Roblox Manager Ultimate compatible."));
         }
 
         return envelope;
@@ -215,7 +215,7 @@ public static class PortableProfileCrypto
 
         try
         {
-            return JsonSerializer.Deserialize<PortableConfig>(plain) ?? throw new InvalidDataException("Perfil vacío.");
+            return JsonSerializer.Deserialize<PortableConfig>(plain) ?? throw new InvalidDataException(L.T("Perfil vacío."));
         }
         finally
         {

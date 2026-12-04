@@ -70,7 +70,7 @@ public sealed partial class InstancesViewModel : ObservableObject
         {
             if (!long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long id) || id <= 0)
             {
-                _toasts.Show("Place ID no válido", "Introduce solo el número de la experiencia (p. ej. 920587237).", ToastKind.Warning);
+                _toasts.Show(L.T("Place ID no válido"), L.T("Introduce solo el número de la experiencia (p. ej. 920587237)."), ToastKind.Warning);
                 return;
             }
 
@@ -82,14 +82,14 @@ public sealed partial class InstancesViewModel : ObservableObject
         }
 
         var result = RobloxLauncher.LaunchExperience(placeId);
-        _toasts.Show(result.Success ? "Abriendo Roblox" : "No se pudo abrir", result.Message, result.Success ? ToastKind.Info : ToastKind.Error);
+        _toasts.Show(result.Success ? L.T("Abriendo Roblox") : L.T("No se pudo abrir"), result.Message, result.Success ? ToastKind.Info : ToastKind.Error);
     }
 
     [RelayCommand]
     private void OpenLogin()
     {
         var result = RobloxLauncher.OpenOfficialLogin();
-        _toasts.Show(result.Success ? "Login oficial" : "Error", result.Message, result.Success ? ToastKind.Info : ToastKind.Error);
+        _toasts.Show(result.Success ? L.T("Login oficial") : L.T("Error"), result.Message, result.Success ? ToastKind.Info : ToastKind.Error);
     }
 
     [RelayCommand]
@@ -130,7 +130,7 @@ public sealed partial class InstancesViewModel : ObservableObject
         var request = Editor.BuildRequest();
         if (request is null)
         {
-            _toasts.Show("Revisa los valores", Editor.ValidationError ?? "Valores no válidos.", ToastKind.Warning);
+            _toasts.Show(L.T("Revisa los valores"), Editor.ValidationError ?? L.T("Valores no válidos."), ToastKind.Warning);
             return;
         }
 
@@ -197,7 +197,7 @@ public sealed partial class InstancesViewModel : ObservableObject
 
         if (!WindowEnumerator.Focus(item.WindowHandle))
         {
-            _toasts.Show("Sin ventana", "La instancia no tiene una ventana visible.", ToastKind.Warning, 4);
+            _toasts.Show(L.T("Sin ventana"), L.T("La instancia no tiene una ventana visible."), ToastKind.Warning, 4);
         }
     }
 
@@ -210,13 +210,13 @@ public sealed partial class InstancesViewModel : ObservableObject
         }
 
         if (Store.Settings.ConfirmBeforeClosingInstances &&
-            !_dialogs.Confirm("Cerrar instancia", $"¿Cerrar {item.DisplayName} (PID {item.Pid}) de forma normal? Roblox recibirá la misma orden que al pulsar la X."))
+            !_dialogs.Confirm(L.T("Cerrar instancia"), L.F("¿Cerrar {0} (PID {1}) de forma normal? Roblox recibirá la misma orden que al pulsar la X.", item.DisplayName, item.Pid)))
         {
             return;
         }
 
         var result = _service.RequestClose(item);
-        _toasts.Show(result.Success ? "Cerrando" : "No se pudo cerrar", result.Message, result.Success ? ToastKind.Info : ToastKind.Warning);
+        _toasts.Show(result.Success ? L.T("Cerrando") : L.T("No se pudo cerrar"), result.Message, result.Success ? ToastKind.Info : ToastKind.Warning);
     }
 
     [RelayCommand]
@@ -227,15 +227,15 @@ public sealed partial class InstancesViewModel : ObservableObject
             return;
         }
 
-        if (!_dialogs.Confirm("Forzar cierre",
-                $"Se finalizará inmediatamente {item.DisplayName} (PID {item.Pid}) sin guardar. Úsalo solo si la instancia está bloqueada. ¿Continuar?",
-                "Forzar cierre", danger: true))
+        if (!_dialogs.Confirm(L.T("Forzar cierre"),
+                L.F("Se finalizará inmediatamente {0} (PID {1}) sin guardar. Úsalo solo si la instancia está bloqueada. ¿Continuar?", item.DisplayName, item.Pid),
+                L.T("Forzar cierre"), danger: true))
         {
             return;
         }
 
         var result = _service.ForceTerminate(item);
-        _toasts.Show(result.Success ? "Instancia finalizada" : "No se pudo finalizar", result.Message, result.Success ? ToastKind.Success : ToastKind.Error);
+        _toasts.Show(result.Success ? L.T("Instancia finalizada") : L.T("No se pudo finalizar"), result.Message, result.Success ? ToastKind.Success : ToastKind.Error);
     }
 
     [RelayCommand]

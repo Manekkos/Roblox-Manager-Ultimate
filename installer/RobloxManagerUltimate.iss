@@ -34,6 +34,8 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
+; Always ask for the language; the choice also becomes the app language (see [Registry]).
+ShowLanguageDialog=yes
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -44,6 +46,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Registry]
+; The app reads this value at start-up (Settings > Language changes it later). Not overwritten on updates.
+Root: HKCU; Subkey: "Software\RobloxManagerUltimate"; ValueType: string; ValueName: "Language"; ValueData: "es"; Languages: spanish; Flags: createvalueifdoesntexist uninsdeletevalue uninsdeletekeyifempty
+Root: HKCU; Subkey: "Software\RobloxManagerUltimate"; ValueType: string; ValueName: "Language"; ValueData: "en"; Languages: english; Flags: createvalueifdoesntexist uninsdeletevalue uninsdeletekeyifempty
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"

@@ -57,7 +57,7 @@ public sealed class ProfileRepository(AppDatabase db)
 
     public ResourceProfile Duplicate(long id)
     {
-        var source = GetById(id) ?? throw new InvalidOperationException("Perfil no encontrado.");
+        var source = GetById(id) ?? throw new InvalidOperationException(L.T("Perfil no encontrado."));
         var copy = source.Clone();
         copy.Id = 0;
         copy.IsBuiltIn = false;
@@ -71,10 +71,25 @@ public sealed class ProfileRepository(AppDatabase db)
         return Insert(copy);
     }
 
+    /// <summary>Names and descriptions the migrations seed for built-in profiles (listed so they get translated).</summary>
+    internal static readonly string[] BuiltInTexts =
+    {
+        L.N("Low Resources"), L.N("Balanced"), L.N("Performance"), L.N("Custom"), L.N("Mínimo (AFK)"),
+        L.N("Límite estricto de 2 GB de memoria comprometida y 15 % de la CPU total. Ideal para cuentas en segundo plano."),
+        L.N("Límite estricto de 3 GB y 35 % de la CPU total."),
+        L.N("Sin límites: solo monitorización completa."),
+        L.N("Perfil libre para tus propios valores."),
+        L.N("Máximo 1 GB de RAM en uso y 15 % de CPU; en segundo plano, prioridad baja y modo eficiencia. Para cuentas que no estás mirando."),
+        L.N("Máximo 2 GB de RAM en uso y 35 % de CPU. Para jugar con varias cuentas a la vez."),
+        L.N("Lo mínimo para cuentas AFK: 750 MB de RAM en uso, 10 % de CPU y modo ligero. Usa «Calcular configuración mínima» para ajustarlo a tu PC."),
+        L.N("Tope de RAM en uso y 15 % de CPU. Para cuentas en segundo plano."),
+    };
+
     private static (string, object?)[] Params(ResourceProfile p) => new (string, object?)[]
     {
-        ("$name", p.Name.Trim()),
-        ("$desc", p.Description),
+        // Built-in profiles are stored with their Spanish source texts and shown translated (see Map).
+        ("$name", p.IsBuiltIn ? L.Source(p.Name.Trim()) : p.Name.Trim()),
+        ("$desc", p.IsBuiltIn && p.Description is { } d ? L.Source(d) : p.Description),
         ("$builtin", p.IsBuiltIn ? 1 : 0),
         ("$mem", p.MemoryLimitMb),
         ("$mode", (int)p.MemoryMode),
@@ -90,12 +105,20 @@ public sealed class ProfileRepository(AppDatabase db)
         ("$updated", SqliteExtensions.Ticks(p.UpdatedAtUtc)),
     };
 
-    private static ResourceProfile Map(SqliteDataReader r) => new()
+    private static ResourceProfile Map(SqliteDataReader r)
+    {
+        bool builtIn = r.GetBool("IsBuiltIn");
+        string name = r.GetString("Name");
+        string? description = r.GetStringOrNull("Description");
+        return MapRest(r, builtIn ? L.T(name) : name, builtIn && description is not null ? L.T(description) : description, builtIn);
+    }
+
+    private static ResourceProfile MapRest(SqliteDataReader r, string name, string? description, bool builtIn) => new()
     {
         Id = r.GetInt64("Id"),
-        Name = r.GetString("Name"),
-        Description = r.GetStringOrNull("Description"),
-        IsBuiltIn = r.GetBool("IsBuiltIn"),
+        Name = name,
+        Description = description,
+        IsBuiltIn = builtIn,
         MemoryLimitMb = r.GetInt32OrNull("MemoryLimitMb"),
         MemoryMode = (MemoryLimitMode)r.GetInt64("MemoryMode"),
         JobMemoryLimitMb = r.GetInt32OrNull("JobMemoryLimitMb"),

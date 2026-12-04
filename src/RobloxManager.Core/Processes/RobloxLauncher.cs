@@ -44,22 +44,22 @@ public static class RobloxLauncher
     {
         if (placeId is null or <= 0)
         {
-            return OpenUrl(OfficialHomeUrl, "Se abrió roblox.com en el navegador. Elige una experiencia y pulsa Jugar.");
+            return OpenUrl(OfficialHomeUrl, L.T("Se abrió roblox.com en el navegador. Elige una experiencia y pulsa Jugar."));
         }
 
         if (!IsRobloxProtocolRegistered())
         {
-            return OperationResult.Fail("El protocolo roblox:// no está registrado. Instala Roblox desde roblox.com/download.");
+            return OperationResult.Fail(L.T("El protocolo roblox:// no está registrado. Instala Roblox desde roblox.com/download."));
         }
 
         var (ok, error) = ProtocolLauncher.Open($"roblox://placeId={placeId.Value}");
         return ok
-            ? OperationResult.Ok($"Se pidió al cliente oficial de Roblox abrir la experiencia {placeId.Value}.")
-            : OperationResult.Fail($"No se pudo abrir Roblox: {error}");
+            ? OperationResult.Ok(L.F("Se pidió al cliente oficial de Roblox abrir la experiencia {0}.", placeId.Value))
+            : OperationResult.Fail(L.F("No se pudo abrir Roblox: {0}", error));
     }
 
     public static OperationResult OpenOfficialLogin() =>
-        OpenUrl(OfficialLoginUrl, "Inicio de sesión oficial de Roblox abierto en tu navegador.");
+        OpenUrl(OfficialLoginUrl, L.T("Inicio de sesión oficial de Roblox abierto en tu navegador."));
 
     public static OperationResult OpenUrl(string url, string successMessage)
     {
@@ -70,7 +70,7 @@ public static class RobloxLauncher
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
-            return OperationResult.Fail($"No se pudo abrir {url}: {ex.Message}");
+            return OperationResult.Fail(L.F("No se pudo abrir {0}: {1}", url, ex.Message));
         }
     }
 
@@ -84,24 +84,24 @@ public static class RobloxLauncher
 
         if (ProcessHelpers.TryGetIdentity(identity.Pid) is not { } live || live != identity)
         {
-            return OperationResult.Fail("La instancia ya no existe o el PID pertenece a otro proceso.");
+            return OperationResult.Fail(L.T("La instancia ya no existe o el PID pertenece a otro proceso."));
         }
 
         if (window == IntPtr.Zero || !NativeMethods.IsWindow(window))
         {
-            return OperationResult.Fail("La instancia no tiene ventana; usa \"Forzar cierre\" si está bloqueada.");
+            return OperationResult.Fail(L.T("La instancia no tiene ventana; usa \"Forzar cierre\" si está bloqueada."));
         }
 
         NativeMethods.GetWindowThreadProcessId(window, out uint windowPid);
         if (windowPid != identity.Pid)
         {
-            return OperationResult.Fail("La ventana ya no pertenece a esta instancia.");
+            return OperationResult.Fail(L.T("La ventana ya no pertenece a esta instancia."));
         }
 
         // SC_CLOSE is exactly what Windows sends when the user clicks X / presses Alt+F4 (Roblox ignores a bare WM_CLOSE).
         return NativeMethods.PostMessage(window, NativeMethods.WM_SYSCOMMAND, (IntPtr)NativeMethods.SC_CLOSE, IntPtr.Zero)
-            ? OperationResult.Ok("Cierre solicitado (igual que pulsar la X). Roblox puede quedarse en la bandeja del sistema.")
-            : OperationResult.Fail("Windows rechazó el mensaje de cierre.");
+            ? OperationResult.Ok(L.T("Cierre solicitado (igual que pulsar la X). Roblox puede quedarse en la bandeja del sistema."))
+            : OperationResult.Fail(L.T("Windows rechazó el mensaje de cierre."));
     }
 
     /// <summary>TerminateProcess on a verified target. The caller MUST have obtained explicit user confirmation.</summary>
@@ -116,7 +116,7 @@ public static class RobloxLauncher
         {
             using var handle = ProcessHelpers.OpenVerified(identity, NativeMethods.PROCESS_TERMINATE);
             return NativeMethods.TerminateProcess(handle, 1)
-                ? OperationResult.Ok("Instancia finalizada.")
+                ? OperationResult.Ok(L.T("Instancia finalizada."))
                 : OperationResult.Fail(ProcessHelpers.DescribeWin32Error(System.Runtime.InteropServices.Marshal.GetLastWin32Error()));
         }
         catch (Win32Exception ex)
@@ -138,7 +138,7 @@ public static class RobloxLauncher
 
         if (!allowed.Contains(identity.ExecutableName, StringComparer.OrdinalIgnoreCase))
         {
-            reason = $"{identity.ExecutableName} no es un ejecutable gestionado por la aplicación.";
+            reason = L.F("{0} no es un ejecutable gestionado por la aplicación.", identity.ExecutableName);
             return false;
         }
 

@@ -1,6 +1,7 @@
 <Window x:Class="RobloxManager.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:RobloxManager.App.Localization"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:controls="clr-namespace:RobloxManager.App.Controls"
@@ -8,7 +9,7 @@
         xmlns:services="clr-namespace:RobloxManager.App.Services"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
-        Title="Roblox Manager Ultimate" Width="1360" Height="860" MinWidth="1040" MinHeight="660"
+        Title="{l:Tr 'Roblox Manager Ultimate'}" Width="1360" Height="860" MinWidth="1040" MinHeight="660"
         WindowStartupLocation="CenterScreen" Background="{StaticResource BgBrush}"
         Foreground="{StaticResource TextBrush}" FontFamily="{StaticResource UiFont}" FontSize="13"
         Icon="/Assets/app.ico" WindowStyle="SingleBorderWindow" UseLayoutRounding="True"
@@ -36,49 +37,49 @@
                 <StackPanel Orientation="Horizontal" Margin="6,0,0,26">
                     <Image Source="/Assets/logo.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" />
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="Roblox Manager" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Text="ULTIMATE" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource Accent2Brush}" />
+                        <TextBlock Text="{l:Tr 'Roblox Manager'}" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="{l:Tr 'ULTIMATE'}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource Accent2Brush}" />
                     </StackPanel>
                 </StackPanel>
 
                 <StackPanel Grid.Row="1">
-                    <TextBlock Text="MENÚ" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextDimBrush}" Margin="16,0,0,8" />
-                    <RadioButton Style="{StaticResource NavButton}" Content="Dashboard" Tag="&#xE80F;" GroupName="Nav"
+                    <TextBlock Text="{l:Tr 'MENÚ'}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextDimBrush}" Margin="16,0,0,8" />
+                    <RadioButton Style="{StaticResource NavButton}" Content="{l:Tr 'Dashboard'}" Tag="&#xE80F;" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="Dashboard"
                                  IsChecked="{Binding Navigation.Current, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Dashboard}" />
-                    <RadioButton Style="{StaticResource NavButton}" Content="Accounts" Tag="&#xE77B;" GroupName="Nav"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{l:Tr 'Accounts'}" Tag="&#xE77B;" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="Accounts"
                                  IsChecked="{Binding Navigation.Current, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Accounts}" />
                     <RadioButton Style="{StaticResource NavButton}" Tag="&#xE7FC;" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="Instances"
                                  IsChecked="{Binding Navigation.Current, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Instances}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Instances" />
+                            <TextBlock Text="{l:Tr 'Instances'}" />
                             <Border Style="{StaticResource Pill}" Margin="8,0,0,0" Padding="7,0"
                                     Visibility="{Binding Store.Instances.Count, Converter={StaticResource CountToVis}}">
                                 <TextBlock Text="{Binding Store.Instances.Count}" FontSize="11" Foreground="{StaticResource TextBrush}" />
                             </Border>
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Playtime" Tag="&#xE916;" GroupName="Nav"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{l:Tr 'Playtime'}" Tag="&#xE916;" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="Playtime"
                                  IsChecked="{Binding Navigation.Current, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Playtime}" />
-                    <RadioButton Style="{StaticResource NavButton}" Content="Resource Manager" Tag="&#xE9D9;" GroupName="Nav"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{l:Tr 'Resource Manager'}" Tag="&#xE9D9;" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="ResourceManager"
                                  IsChecked="{Binding Navigation.Current, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=ResourceManager}" />
-                    <RadioButton Style="{StaticResource NavButton}" Content="Profiles" Tag="&#xE8F1;" GroupName="Nav"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{l:Tr 'Profiles'}" Tag="&#xE8F1;" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="Profiles"
                                  IsChecked="{Binding Navigation.Current, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Profiles}" />
-                    <RadioButton Style="{StaticResource NavButton}" Content="Settings" Tag="&#xE713;" GroupName="Nav"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{l:Tr 'Settings'}" Tag="&#xE713;" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="Settings"
                                  IsChecked="{Binding Navigation.Current, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Settings}" />
-                    <RadioButton Style="{StaticResource NavButton}" Content="App Account" Tag="&#xE753;" GroupName="Nav"
+                    <RadioButton Style="{StaticResource NavButton}" Content="{l:Tr 'App Account'}" Tag="&#xE753;" GroupName="Nav"
                                  Command="{Binding NavigateCommand}" CommandParameter="AppAccount"
                                  IsChecked="{Binding Navigation.Current, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=AppAccount}" />
                 </StackPanel>
 
                 <Button Grid.Row="2" Command="{Binding NavigateCommand}" CommandParameter="AppAccount" Cursor="Hand" FocusVisualStyle="{x:Null}"
-                        ToolTip="Tu perfil de la app: sincroniza ajustes y perfiles entre instalaciones">
+                        ToolTip="{l:Tr 'Tu perfil de la app: sincroniza ajustes y perfiles entre instalaciones'}">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="Bd" Background="{StaticResource CardBrush}" CornerRadius="12" Padding="12" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
@@ -95,12 +96,12 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE753;" Style="{StaticResource IconText}" FontSize="14"
                                        Foreground="{Binding AppAccount.IsLoggedIn, Converter={StaticResource OkToBrush}}" />
-                            <TextBlock Text="{Binding AppAccount.ProfileName, TargetNullValue=Perfil de la app}" Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding AppAccount.ProfileName, TargetNullValue={l:Tr 'Perfil de la app'}}" Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold"
                                        Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                         <TextBlock Text="{Binding AppAccount.SidebarText}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,6,0,0" />
                         <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,2,0,0" Foreground="{StaticResource TextDimBrush}">
-                            <Run Text="{Binding VersionText, Mode=OneWay}" /> <Run Text="·" /> <Run Text="{Binding ElevationText, Mode=OneWay}" />
+                            <Run Text="{Binding VersionText, Mode=OneWay}" /> <Run Text="{l:Tr '·'}" /> <Run Text="{Binding ElevationText, Mode=OneWay}" />
                         </TextBlock>
                     </StackPanel>
                 </Button>
@@ -115,9 +116,9 @@
             </Grid.RowDefinitions>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Minimizar" />
-                <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Maximize_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Maximizar" />
-                <Button Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;" Click="Close_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Cerrar" />
+                <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l:Tr 'Minimizar'}" />
+                <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Maximize_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l:Tr 'Maximizar'}" />
+                <Button Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;" Click="Close_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l:Tr 'Cerrar'}" />
             </StackPanel>
 
             <controls:AnimatedContentControl Grid.Row="1" Content="{Binding CurrentPage}" Margin="30,0,30,22" Focusable="False" />

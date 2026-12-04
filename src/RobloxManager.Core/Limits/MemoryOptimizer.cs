@@ -32,7 +32,7 @@ public sealed record OptimizerResult
     public ResourceProfile ToProfile(string name) => new()
     {
         Name = name,
-        Description = $"Calculado el {DateTime.Now:dd/MM/yyyy HH:mm}: {RecommendedRamMb} MB de RAM en uso, CPU {RecommendedCpuPercent:0.#} %, modo ligero en segundo plano.",
+        Description = L.F("Calculado el {0:dd/MM/yyyy HH:mm}: {1} MB de RAM en uso, CPU {2:0.#} %, modo ligero en segundo plano.", DateTime.Now, RecommendedRamMb, RecommendedCpuPercent),
         WorkingSetMaxMb = RecommendedRamMb,
         CpuLimitPercent = RecommendedCpuPercent,
         BackgroundLightMode = true,
@@ -80,7 +80,7 @@ public sealed class MemoryOptimizer
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            return new OptimizerResult { Message = "No se pudo abrir la instancia: " + ex.Message };
+            return new OptimizerResult { Message = L.T("No se pudo abrir la instancia: ") + ex.Message };
         }
 
         using (process)
@@ -90,7 +90,7 @@ public sealed class MemoryOptimizer
             try
             {
                 // ---- 1. active set ----
-                Report(2, "Liberando la RAM de la instancia para medir lo que realmente necesita…");
+                Report(2, L.T("Liberando la RAM de la instancia para medir lo que realmente necesita…"));
                 RemoveCap(process);
                 NativeMethods.EmptyWorkingSet(process);
                 var samples = new List<Sample>();
@@ -99,7 +99,7 @@ public sealed class MemoryOptimizer
                     await Task.Delay(1000, ct);
                     EnsureAlive(process);
                     samples.Add(Sample.Take(process, hardFaults));
-                    Report(2 + (s + 1) * 30 / MeasureSeconds, $"Midiendo: {Mb(samples[^1].WorkingSet)} MB en uso tras {s + 1} s…");
+                    Report(2 + (s + 1) * 30 / MeasureSeconds, L.F("Midiendo: {0} MB en uso tras {1} s…", Mb(samples[^1].WorkingSet), s + 1));
                 }
 
                 var tail = samples.Skip(MeasureSeconds / 2).ToList();
@@ -107,7 +107,7 @@ public sealed class MemoryOptimizer
                 double baseFaults = Rate(tail, x => x.PageFaults);
                 double baseHard = tail.Average(x => x.HardFaultsPerSec);
                 var cpu = CpuStats(samples);
-                Report(33, $"Conjunto activo ≈ {Mb(activeSet)} MB · fallos base {baseFaults:0}/s · CPU media {cpu.Avg:0.0} %, pico {cpu.Peak:0.0} %");
+                Report(33, L.F("Conjunto activo ≈ {0} MB · fallos base {1:0}/s · CPU media {2:0.0} %, pico {3:0.0} %", Mb(activeSet), baseFaults, cpu.Avg, cpu.Peak));
 
                 // ---- 2. validate candidate caps ----
                 int candidate = Math.Max(MinimumRamMb, RoundUp50((int)(Mb(activeSet) * 1.10) + 50));
@@ -115,7 +115,7 @@ public sealed class MemoryOptimizer
                 {
                     ct.ThrowIfCancellationRequested();
                     int basePct = 33 + (attempt - 1) * 15;
-                    Report(basePct, $"Probando {candidate} MB (intento {attempt}/{MaxAttempts})…");
+                    Report(basePct, L.F("Probando {0} MB (intento {1}/{2})…", candidate, attempt, MaxAttempts));
                     SetCap(process, candidate);
                     await Task.Delay(SettleSeconds * 1000, ct);
 
@@ -129,7 +129,7 @@ public sealed class MemoryOptimizer
                         hung |= IsHung(identity.Pid);
                         if (s % 5 == 4)
                         {
-                            Report(basePct + (s + 1) * 14 / ValidateSeconds, $"Probando {candidate} MB: {Mb(check[^1].WorkingSet)} MB en uso, fallos {Rate(check, x => x.PageFaults):0}/s");
+                            Report(basePct + (s + 1) * 14 / ValidateSeconds, L.F("Probando {0} MB: {1} MB en uso, fallos {2:0}/s", candidate, Mb(check[^1].WorkingSet), Rate(check, x => x.PageFaults)));
                         }
                     }
 
@@ -143,11 +143,11 @@ public sealed class MemoryOptimizer
                         long perInstance = (candidate + 100L) * 1024 * 1024;
                         int fit = (int)Math.Max(1, (memory.Total - 4L * 1024 * 1024 * 1024) / perInstance);
                         double cpuCap = Math.Clamp(Math.Ceiling(Math.Max(cpu.Peak * 1.5, cpu.Avg * 3) * 2) / 2, 2, 100);
-                        Report(100, $"Listo: {candidate} MB aguantan sin problemas (fallos {faults:0}/s, disco {hard:0}/s).");
+                        Report(100, L.F("Listo: {0} MB aguantan sin problemas (fallos {1:0}/s, disco {2:0}/s).", candidate, faults, hard));
                         return new OptimizerResult
                         {
                             Success = true,
-                            Message = $"Configuración mínima estable: {candidate} MB de RAM en uso por instancia.",
+                            Message = L.F("Configuración mínima estable: {0} MB de RAM en uso por instancia.", candidate),
                             ActiveSetMb = (int)Mb(activeSet),
                             RecommendedRamMb = candidate,
                             AverageCpuPercent = cpu.Avg,
@@ -158,14 +158,14 @@ public sealed class MemoryOptimizer
                         };
                     }
 
-                    string why = hung ? "la ventana dejó de responder" : thrashing ? $"demasiados fallos de página ({faults:0}/s)" : $"lectura de disco alta ({hard:0}/s)";
-                    Report(basePct + 14, $"{candidate} MB es poco: {why}. Subiendo {StepUpMb} MB.");
+                    string why = hung ? L.T("la ventana dejó de responder") : thrashing ? L.F("demasiados fallos de página ({0:0}/s)", faults) : L.F("lectura de disco alta ({0:0}/s)", hard);
+                    Report(basePct + 14, L.F("{0} MB es poco: {1}. Subiendo {2} MB.", candidate, why, StepUpMb));
                     candidate += StepUpMb;
                 }
 
                 return new OptimizerResult
                 {
-                    Message = $"No se encontró un tope estable hasta {candidate - StepUpMb} MB. La instancia necesita más RAM o estaba cargando un mapa; repite la prueba con el juego en reposo.",
+                    Message = L.F("No se encontró un tope estable hasta {0} MB. La instancia necesita más RAM o estaba cargando un mapa; repite la prueba con el juego en reposo.", candidate - StepUpMb),
                     ActiveSetMb = (int)Mb(activeSet),
                     AverageCpuPercent = cpu.Avg,
                     PeakCpuPercent = cpu.Peak,
@@ -174,7 +174,7 @@ public sealed class MemoryOptimizer
             }
             catch (OperationCanceledException)
             {
-                return new OptimizerResult { Message = "Prueba cancelada.", Log = log };
+                return new OptimizerResult { Message = L.T("Prueba cancelada."), Log = log };
             }
             catch (InvalidOperationException ex)
             {
@@ -214,7 +214,7 @@ public sealed class MemoryOptimizer
     {
         if (ProcessHelpers.HasExited(process))
         {
-            throw new InvalidOperationException("La instancia se cerró durante la prueba.");
+            throw new InvalidOperationException(L.T("La instancia se cerró durante la prueba."));
         }
     }
 

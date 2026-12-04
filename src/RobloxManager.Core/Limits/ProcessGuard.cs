@@ -23,31 +23,31 @@ public static class ProcessGuard
     {
         if (identity.Pid <= 4)
         {
-            reason = "Proceso del sistema (PID reservado).";
+            reason = L.T("Proceso del sistema (PID reservado).");
             return true;
         }
 
         if (identity.Pid == Environment.ProcessId)
         {
-            reason = "No se permite limitar la propia aplicación.";
+            reason = L.T("No se permite limitar la propia aplicación.");
             return true;
         }
 
         if (string.IsNullOrWhiteSpace(identity.ExecutablePath))
         {
-            reason = "No se pudo verificar la ruta del ejecutable.";
+            reason = L.T("No se pudo verificar la ruta del ejecutable.");
             return true;
         }
 
         if (CriticalNames.Contains(identity.ExecutableName))
         {
-            reason = $"{identity.ExecutableName} es un proceso crítico de Windows.";
+            reason = L.F("{0} es un proceso crítico de Windows.", identity.ExecutableName);
             return true;
         }
 
         if (identity.ExecutablePath.StartsWith(WindowsDirectory, StringComparison.OrdinalIgnoreCase))
         {
-            reason = "El ejecutable está en el directorio de Windows.";
+            reason = L.T("El ejecutable está en el directorio de Windows.");
             return true;
         }
 

@@ -119,7 +119,7 @@ public sealed class InstanceService : IDisposable
                     record.AccountId = pending.AccountId;
                 }
 
-                _toasts.Show("Nueva instancia detectada", $"Roblox PID {added.Pid}" + (pending is null ? string.Empty : " (lanzada desde la app)"), ToastKind.Info, 4);
+                _toasts.Show(L.T("Nueva instancia detectada"), (pending is null ? L.F("Roblox PID {0}", added.Pid) : L.F("Roblox PID {0} (lanzada desde la app)", added.Pid)), ToastKind.Info, 4);
                 if (pending?.ProfileId is { } accountProfile)
                 {
                     AutoApplyProfile(added, accountProfile, snapshot);
@@ -171,14 +171,14 @@ public sealed class InstanceService : IDisposable
         var result = _limiter.Apply(identity, request, privateBytes);
         if (result.ConfirmationRequired is not null)
         {
-            _toasts.Show("Perfil no aplicado", $"«{profile.Name}»: el límite de memoria es menor que el uso actual. Aplícalo manualmente.", ToastKind.Warning, 8);
+            _toasts.Show(L.T("Perfil no aplicado"), L.F("«{0}»: el límite de memoria es menor que el uso actual. Aplícalo manualmente.", profile.Name), ToastKind.Warning, 8);
             return;
         }
 
         SetProfileRecord(identity, profileId);
         Persist(identity, request, profileId, result);
-        _toasts.Show(result.Success ? "Perfil aplicado automáticamente" : "Perfil aplicado parcialmente",
-            $"«{profile.Name}» → PID {identity.Pid}", result.Success ? ToastKind.Success : ToastKind.Warning);
+        _toasts.Show(result.Success ? L.T("Perfil aplicado automáticamente") : L.T("Perfil aplicado parcialmente"),
+            L.F("«{0}» → PID {1}", profile.Name, identity.Pid), result.Success ? ToastKind.Success : ToastKind.Warning);
     }
 
     private void SetProfileRecord(ProcessIdentity identity, long? profileId)
@@ -207,9 +207,9 @@ public sealed class InstanceService : IDisposable
                 if (_memoryWarned.TryAdd(key, true))
                 {
                     bool hard = m.Limits!.ProcessMemoryLimitBytes is not null;
-                    _toasts.Show("Memoria cerca del límite",
-                        $"PID {m.Process.Identity.Pid}: {pct:0} % de {l / 1024 / 1024} MB" +
-                        (hard ? ". Al alcanzarlo, las asignaciones de Roblox fallarán." : " (solo aviso, no se impone)."),
+                    _toasts.Show(L.T("Memoria cerca del límite"),
+                        L.F("PID {0}: {1:0} % de {2} MB", m.Process.Identity.Pid, pct, l / 1024 / 1024) +
+                        (hard ? L.T(". Al alcanzarlo, las asignaciones de Roblox fallarán.") : L.T(" (solo aviso, no se impone).")),
                         ToastKind.Warning, 10);
                 }
             }

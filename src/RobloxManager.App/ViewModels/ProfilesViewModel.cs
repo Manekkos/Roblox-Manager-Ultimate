@@ -73,21 +73,21 @@ public sealed partial class ProfilesViewModel : ObservableObject
     {
         var parts = new List<string>
         {
-            p.WorkingSetMaxMb is { } ws ? $"RAM {ws} MB" : "RAM sin límite",
-            p.CpuLimitPercent is { } c ? $"CPU {c:0.##} %" : "CPU sin límite",
+            p.WorkingSetMaxMb is { } ws ? L.F("RAM {0} MB", ws) : L.T("RAM sin límite"),
+            p.CpuLimitPercent is { } c ? $"CPU {c:0.##} %" : L.T("CPU sin límite"),
         };
         if (p.BackgroundLightMode)
         {
-            parts.Add("modo ligero");
+            parts.Add(L.T("modo ligero"));
         }
 
         if (p.MemoryLimitMb is { } m && p.MemoryMode == MemoryLimitMode.Hard)
         {
-            parts.Add($"comprometida {m} MB (estricto)");
+            parts.Add(L.F("comprometida {0} MB (estricto)", m));
         }
         if (p.AffinityMask is { } mask)
         {
-            parts.Add($"{System.Numerics.BitOperations.PopCount(mask)} núcleos");
+            parts.Add(L.F("{0} núcleos", System.Numerics.BitOperations.PopCount(mask)));
         }
 
         return string.Join(" · ", parts);
@@ -96,17 +96,17 @@ public sealed partial class ProfilesViewModel : ObservableObject
     [RelayCommand]
     private void Create()
     {
-        string name = "Nuevo perfil";
+        string name = L.T("Nuevo perfil");
         for (int i = 2; _repo.NameExists(name); i++)
         {
-            name = $"Nuevo perfil {i}";
+            name = L.F("Nuevo perfil {0}", i);
         }
 
-        var profile = _repo.Insert(new ResourceProfile { Name = name, MemoryMode = MemoryLimitMode.Hard, Description = "Perfil personalizado." });
+        var profile = _repo.Insert(new ResourceProfile { Name = name, MemoryMode = MemoryLimitMode.Hard, Description = L.T("Perfil personalizado.") });
         Reload();
         Selected = Store.Profiles.FirstOrDefault(p => p.Id == profile.Id);
         _appProfile.MarkDirty();
-        _toasts.Show("Perfil creado", name, ToastKind.Success, 3);
+        _toasts.Show(L.T("Perfil creado"), name, ToastKind.Success, 3);
     }
 
     [RelayCommand]
@@ -121,7 +121,7 @@ public sealed partial class ProfilesViewModel : ObservableObject
         Reload();
         Selected = Store.Profiles.FirstOrDefault(p => p.Id == copy.Id);
         _appProfile.MarkDirty();
-        _toasts.Show("Perfil duplicado", copy.Name, ToastKind.Success, 3);
+        _toasts.Show(L.T("Perfil duplicado"), copy.Name, ToastKind.Success, 3);
     }
 
     [RelayCommand]
@@ -135,20 +135,20 @@ public sealed partial class ProfilesViewModel : ObservableObject
         string name = EditName.Trim();
         if (name.Length == 0 || name.Length > 60)
         {
-            _toasts.Show("Nombre no válido", "El nombre debe tener entre 1 y 60 caracteres.", ToastKind.Warning);
+            _toasts.Show(L.T("Nombre no válido"), L.T("El nombre debe tener entre 1 y 60 caracteres."), ToastKind.Warning);
             return;
         }
 
         if (_repo.NameExists(name, Selected.Id))
         {
-            _toasts.Show("Nombre en uso", "Ya existe un perfil con ese nombre.", ToastKind.Warning);
+            _toasts.Show(L.T("Nombre en uso"), L.T("Ya existe un perfil con ese nombre."), ToastKind.Warning);
             return;
         }
 
         var profile = Selected.Clone();
         if (!Editor.WriteToProfile(profile))
         {
-            _toasts.Show("Revisa los valores", Editor.ValidationError ?? "Valores no válidos.", ToastKind.Warning);
+            _toasts.Show(L.T("Revisa los valores"), Editor.ValidationError ?? L.T("Valores no válidos."), ToastKind.Warning);
             return;
         }
 
@@ -174,7 +174,7 @@ public sealed partial class ProfilesViewModel : ObservableObject
 
         Reload();
         _appProfile.MarkDirty();
-        _toasts.Show("Perfil guardado", profile.Name, ToastKind.Success, 3);
+        _toasts.Show(L.T("Perfil guardado"), profile.Name, ToastKind.Success, 3);
     }
 
     [RelayCommand]
@@ -187,11 +187,11 @@ public sealed partial class ProfilesViewModel : ObservableObject
 
         if (Selected.IsBuiltIn)
         {
-            _toasts.Show("Perfil predefinido", "Los perfiles predefinidos no se pueden eliminar, pero sí editar o duplicar.", ToastKind.Info);
+            _toasts.Show(L.T("Perfil predefinido"), L.T("Los perfiles predefinidos no se pueden eliminar, pero sí editar o duplicar."), ToastKind.Info);
             return;
         }
 
-        if (!_dialogs.Confirm("Eliminar perfil", $"¿Eliminar el perfil «{Selected.Name}»? Las instancias que lo usan conservan los límites ya aplicados.", "Eliminar", danger: true))
+        if (!_dialogs.Confirm(L.T("Eliminar perfil"), L.F("¿Eliminar el perfil «{0}»? Las instancias que lo usan conservan los límites ya aplicados.", Selected.Name), L.T("Eliminar"), danger: true))
         {
             return;
         }
@@ -216,14 +216,14 @@ public sealed partial class ProfilesViewModel : ObservableObject
     {
         if (Selected is null || TargetInstance is not { } instance)
         {
-            _toasts.Show("Selecciona una instancia", "Elige la instancia a la que aplicar el perfil.", ToastKind.Info);
+            _toasts.Show(L.T("Selecciona una instancia"), L.T("Elige la instancia a la que aplicar el perfil."), ToastKind.Info);
             return;
         }
 
         var request = Selected.ToRequest();
         if (ResourceLimiter.Validate(request) is { } error)
         {
-            _toasts.Show("Perfil no válido", error, ToastKind.Warning);
+            _toasts.Show(L.T("Perfil no válido"), error, ToastKind.Warning);
             return;
         }
 
@@ -246,7 +246,7 @@ public sealed partial class ProfilesViewModel : ObservableObject
             return;
         }
 
-        if (!_dialogs.Confirm("Aplicar a todas", $"¿Aplicar «{Selected.Name}» a las {Store.Instances.Count} instancias activas?"))
+        if (!_dialogs.Confirm("Aplicar a todas", L.F("¿Aplicar «{0}» a las {1} instancias activas?", Selected.Name, Store.Instances.Count)))
         {
             return;
         }

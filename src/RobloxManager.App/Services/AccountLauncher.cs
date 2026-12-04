@@ -57,7 +57,7 @@ public sealed class AccountLauncher(
         var user = window.User;
         if (relogin?.RobloxUserId is { } expected && expected != user.Id)
         {
-            return (null, $"Has iniciado sesión como @{user.Name}, pero esta cuenta es @{relogin.Username}. No se guardó nada.");
+            return (null, L.F("Has iniciado sesión como @{0}, pero esta cuenta es @{1}. No se guardó nada.", user.Name, relogin.Username));
         }
 
         var account = relogin ?? accounts.GetByRobloxUserId(user.Id) ?? new Account();
@@ -140,12 +140,12 @@ public sealed class AccountLauncher(
     {
         if (!account.HasSession)
         {
-            return OperationResult.Fail($"{account.Title} no tiene sesión guardada. Pulsa «Iniciar sesión».");
+            return OperationResult.Fail(L.F("{0} no tiene sesión guardada. Pulsa «Iniciar sesión».", account.Title));
         }
 
         if (!IsPlayerProtocolRegistered())
         {
-            return OperationResult.Fail("Roblox no está instalado (falta el protocolo roblox-player). Instálalo desde roblox.com/download.");
+            return OperationResult.Fail(L.T("Roblox no está instalado (falta el protocolo roblox-player). Instálalo desde roblox.com/download."));
         }
 
         // Must run on the UI thread (the mutex belongs to the thread that takes it) and before Roblox starts.
@@ -158,7 +158,7 @@ public sealed class AccountLauncher(
         if (session is null)
         {
             accounts.SetSessionState(account.Id, SessionState.Expired);
-            return OperationResult.Fail($"No se pudo descifrar la sesión de {account.Title} (¿otro usuario de Windows?). Vuelve a iniciar sesión.");
+            return OperationResult.Fail(L.F("No se pudo descifrar la sesión de {0} (¿otro usuario de Windows?). Vuelve a iniciar sesión.", account.Title));
         }
 
         TicketResult ticket;
@@ -168,7 +168,7 @@ public sealed class AccountLauncher(
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            return OperationResult.Fail($"No se pudo contactar con Roblox: {ex.Message}");
+            return OperationResult.Fail(L.F("No se pudo contactar con Roblox: {0}", ex.Message));
         }
 
         if (ticket.RotatedSession is { } rotated && rotated != session)
@@ -196,7 +196,7 @@ public sealed class AccountLauncher(
         var (started, startError) = ProtocolLauncher.Open(uri); // direct start: avoids Windows' "Choose an app" dialog
         if (!started)
         {
-            return OperationResult.Fail($"Windows no pudo abrir Roblox: {startError}");
+            return OperationResult.Fail(L.F("Windows no pudo abrir Roblox: {0}", startError));
         }
 
         accounts.SetSessionState(account.Id, SessionState.Valid);
@@ -204,8 +204,8 @@ public sealed class AccountLauncher(
         logger.LogInformation("Cuenta {Id} lanzada ({Mode})", account.Id, target is null ? "app" : $"place {target.PlaceId}");
 
         string warning = store.Settings.MultiInstanceEnabled && multiInstance.State == MultiInstanceState.BlockedByRunningRoblox
-            ? " Aviso: Roblox ya estaba abierto antes que la app, así que la multi-instancia no está activa; cierra Roblox (también el icono de la bandeja) para abrir varias cuentas a la vez."
+            ? L.T(" Aviso: Roblox ya estaba abierto antes que la app, así que la multi-instancia no está activa; cierra Roblox (también el icono de la bandeja) para abrir varias cuentas a la vez.")
             : string.Empty;
-        return OperationResult.Ok((target is null ? $"Abriendo Roblox como {account.Title}." : $"Entrando como {account.Title} en el place {target.PlaceId}.") + warning);
+        return OperationResult.Ok((target is null ? L.F("Abriendo Roblox como {0}.", account.Title) : L.F("Entrando como {0} en el place {1}.", account.Title, target.PlaceId)) + warning);
     }
 }
