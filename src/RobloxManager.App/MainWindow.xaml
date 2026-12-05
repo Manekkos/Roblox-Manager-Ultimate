@@ -54,7 +54,8 @@
                                  Command="{Binding NavigateCommand}" CommandParameter="Instances"
                                  IsChecked="{Binding Navigation.Current, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=Instances}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{l:Tr 'Instances'}" />
+                            <TextBlock Text="{l:Tr 'Instances'}" FontSize="13.5" FontWeight="SemiBold"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                             <Border Style="{StaticResource Pill}" Margin="8,0,0,0" Padding="7,0"
                                     Visibility="{Binding Store.Instances.Count, Converter={StaticResource CountToVis}}">
                                 <TextBlock Text="{Binding Store.Instances.Count}" FontSize="11" Foreground="{StaticResource TextBrush}" />
@@ -77,6 +78,32 @@
                                  Command="{Binding NavigateCommand}" CommandParameter="AppAccount"
                                  IsChecked="{Binding Navigation.Current, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=AppAccount}" />
                 </StackPanel>
+
+                <!-- New version published on GitHub -->
+                <Button Grid.Row="1" VerticalAlignment="Bottom" Margin="0,0,0,10" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                        Command="{Binding Updates.ShowUpdateCommand}" Visibility="{Binding Updates.UpdateAvailable, Converter={StaticResource BoolToVis}}"
+                        ToolTip="{l:Tr 'Ver las novedades y actualizar'}">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Background="{StaticResource AccentSoftBrush}" CornerRadius="12" Padding="12,10"
+                                    BorderBrush="{StaticResource AccentBrush}" BorderThickness="1">
+                                <ContentPresenter />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.85" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="&#xE896;" Style="{StaticResource IconText}" FontSize="15" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                        <StackPanel Margin="10,0,0,0">
+                            <TextBlock Text="{Binding Updates.AvailableVersionText}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{l:Tr 'Pulsa para ver las novedades'}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Button>
 
                 <Button Grid.Row="2" Command="{Binding NavigateCommand}" CommandParameter="AppAccount" Cursor="Hand" FocusVisualStyle="{x:Null}"
                         ToolTip="{l:Tr 'Tu perfil de la app: sincroniza ajustes y perfiles entre instalaciones'}">

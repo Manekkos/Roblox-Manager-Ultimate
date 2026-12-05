@@ -204,7 +204,7 @@ public sealed class AccountLauncher(
         logger.LogInformation("Cuenta {Id} lanzada ({Mode})", account.Id, target is null ? "app" : $"place {target.PlaceId}");
 
         string warning = store.Settings.MultiInstanceEnabled && multiInstance.State == MultiInstanceState.BlockedByRunningRoblox
-            ? L.T(" Aviso: Roblox ya estaba abierto antes que la app, así que la multi-instancia no está activa; pulsa «Activar ahora» en Settings para cerrarlo y abrir varias cuentas a la vez.")
+            ? L.T(" Aviso: Roblox ya estaba abierto antes que la app, así que la multi-instancia no está activa; pulsa «Activar ahora» en Ajustes para cerrarlo y abrir varias cuentas a la vez.")
             : string.Empty;
         return OperationResult.Ok((target is null ? L.F("Abriendo Roblox como {0}.", account.Title) : L.F("Entrando como {0} en el place {1}.", account.Title, target.PlaceId)) + warning);
     }

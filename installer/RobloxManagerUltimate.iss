@@ -58,5 +58,14 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; In-app update: the app runs this installer with /SILENT /RELAUNCH=1 and closes; reopen the new version afterwards.
+; --restart makes the new copy wait for the old one to finish closing.
+Filename: "{app}\{#AppExe}"; Parameters: "--restart"; Flags: nowait runasoriginaluser; Check: RelaunchRequested
 
-; User data (%LOCALAPPDATA%\RobloxManagerUltimate: database, logs, avatars) is intentionally kept on uninstall.
+[Code]
+function RelaunchRequested: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
+// User data (%LOCALAPPDATA%\RobloxManagerUltimate: database, logs, avatars) is intentionally kept on uninstall.

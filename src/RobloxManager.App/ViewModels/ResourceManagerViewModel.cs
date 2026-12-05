@@ -300,7 +300,7 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
             }
         }
 
-        _toasts.Show(L.T("Perfil «Óptimo (calculado)» guardado"), L.F("Aplicado a {0} de {1} instancias. Asígnalo a tus cuentas en Accounts para que se aplique al pulsar Jugar.", applied, Store.Instances.Count),
+        _toasts.Show(L.T("Perfil «Óptimo (calculado)» guardado"), L.F("Aplicado a {0} de {1} instancias. Asígnalo a tus cuentas en Cuentas para que se aplique al pulsar Jugar.", applied, Store.Instances.Count),
             ToastKind.Success, 10);
     }
 

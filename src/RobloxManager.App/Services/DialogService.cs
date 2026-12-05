@@ -6,9 +6,9 @@ namespace RobloxManager.App.Services;
 /// <summary>Styled modal dialogs. Must be called on the UI thread.</summary>
 public sealed class DialogService
 {
-    public bool Confirm(string title, string message, string? confirmText = null, bool danger = false)
+    public bool Confirm(string title, string message, string? confirmText = null, bool danger = false, string? cancelText = null)
     {
-        var dialog = new ConfirmDialog(title, message, confirmText ?? L.T("Aceptar"), L.T("Cancelar"), danger)
+        var dialog = new ConfirmDialog(title, message, confirmText ?? L.T("Aceptar"), cancelText ?? L.T("Cancelar"), danger)
         {
             Owner = Application.Current.MainWindow is { IsLoaded: true } w ? w : null,
         };

@@ -1,0 +1,41 @@
+<Window x:Class="RobloxManager.App.Views.UpdateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:RobloxManager.App.Localization"
+        Width="560" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FontFamily="{StaticResource UiFont}" Foreground="{StaticResource TextBrush}">
+    <Border Background="#171B25" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="16" Margin="16" Padding="24">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.55" Color="Black" />
+        </Border.Effect>
+        <StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE896;" Style="{StaticResource IconText}" FontSize="20" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="TitleBlock" Margin="12,0,0,0" Style="{StaticResource SectionText}" FontSize="17" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock x:Name="SubtitleBlock" Margin="32,4,0,0" Style="{StaticResource MutedText}" FontSize="12" />
+
+            <TextBlock Text="{l:Tr 'Novedades'}" Margin="0,18,0,8" Style="{StaticResource LabelText}" />
+            <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10">
+                <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" Padding="14,12">
+                    <TextBlock x:Name="NotesBlock" TextWrapping="Wrap" FontSize="13" LineHeight="20" Foreground="{StaticResource TextBrush}" />
+                </ScrollViewer>
+            </Border>
+
+            <StackPanel x:Name="ProgressPanel" Margin="0,18,0,0" Visibility="Collapsed">
+                <TextBlock x:Name="ProgressText" Style="{StaticResource MutedText}" FontSize="12" />
+                <ProgressBar x:Name="Progress" Style="{StaticResource UsageBar}" Margin="0,8,0,0" />
+            </StackPanel>
+
+            <TextBlock x:Name="ErrorText" Margin="0,14,0,0" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource DangerBrush}" Visibility="Collapsed" />
+
+            <TextBlock x:Name="FootnoteBlock" Margin="0,16,0,0" Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button x:Name="RejectButton" Content="{l:Tr 'Rechazar'}" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0" IsCancel="True" Click="Reject_Click" />
+                <Button x:Name="AcceptButton" Content="{l:Tr 'Aceptar y actualizar'}" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="Accept_Click" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

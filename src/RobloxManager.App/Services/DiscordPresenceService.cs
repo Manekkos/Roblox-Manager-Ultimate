@@ -68,7 +68,7 @@ public sealed class DiscordPresenceService : IDisposable
 
                 StatusChanged?.Invoke(!settings.DiscordRichPresenceEnabled
                     ? "Desactivado."
-                    : L.T("Falta el Application ID de Discord (Settings → Discord)."));
+                    : L.T("Falta el Application ID de Discord (Ajustes → Discord)."));
                 return;
             }
 

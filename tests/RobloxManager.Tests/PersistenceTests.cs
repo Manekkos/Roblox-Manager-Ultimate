@@ -1,3 +1,4 @@
+using RobloxManager.Core.Localization;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using RobloxManager.Core.Models;
@@ -54,7 +55,7 @@ public sealed class PersistenceTests : IDisposable
     public void BuiltInProfiles_AreSeeded()
     {
         var profiles = new ProfileRepository(NewDb()).GetAll();
-        Assert.Equal(new[] { "Low Resources", "Balanced", "Performance", "Custom", "Mínimo (AFK)" }, profiles.Select(p => p.Name).ToArray());
+        Assert.Equal(new[] { "Low Resources", "Balanced", "Performance", "Custom", "Mínimo (AFK)" }, profiles.Select(p => L.Source(p.Name)).ToArray()); // shown translated, stored with the key
         Assert.All(profiles, p => Assert.True(p.IsBuiltIn));
         Assert.Null(profiles[0].MemoryLimitMb); // no strict commit limit: it could close Roblox
         Assert.Equal(1024, profiles[0].WorkingSetMaxMb);
@@ -139,7 +140,7 @@ public sealed class PersistenceTests : IDisposable
 
         db.Migrate();
         var profiles = new ProfileRepository(db).GetAll();
-        var low = profiles.Single(p => p.Name == "Low Resources");
+        var low = profiles.Single(p => L.Source(p.Name) == "Low Resources");
         Assert.Equal(750, low.WorkingSetMaxMb);
         Assert.Null(low.MemoryLimitMb);
         var big = profiles.Single(p => p.Name == "Big");

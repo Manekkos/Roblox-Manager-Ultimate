@@ -185,7 +185,7 @@
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20,0,20,0">
                     <StackPanel Margin="0,6,4,10">
                         <TextBlock Text="{l:Tr 'Nombre de la instancia'}" Style="{StaticResource LabelText}" />
-                        <TextBox Text="{Binding ConfigLabel, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:Tr 'Vacío = Roblox Instance #N'}" />
+                        <TextBox Text="{Binding ConfigLabel, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:Tr 'Vacío = Instancia de Roblox n.º N'}" />
 
                         <TextBlock Text="{l:Tr 'Cuenta asociada (manual)'}" Style="{StaticResource LabelText}" Margin="0,12,0,5" />
                         <Grid>
@@ -197,7 +197,7 @@
                             <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="&#xE894;" ToolTip="{l:Tr 'Quitar asociación'}" Click="ClearAccount_Click" />
                         </Grid>
                         <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0"
-                                   Text="{l:Tr 'Se asocia sola al pulsar «Jugar» en Accounts. Si abriste Roblox por fuera, indícala aquí.'}" />
+                                   Text="{l:Tr 'Se asocia sola al pulsar «Jugar» en Cuentas. Si abriste Roblox por fuera, indícala aquí.'}" />
 
                         <TextBlock Text="{l:Tr 'Perfil'}" Style="{StaticResource LabelText}" Margin="0,12,0,5" />
                         <ComboBox ItemsSource="{Binding Store.Profiles}" SelectedItem="{Binding ConfigProfile}" DisplayMemberPath="Name" />

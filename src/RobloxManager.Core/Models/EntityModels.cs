@@ -174,6 +174,12 @@ public sealed class AppSettings
     /// <summary>Discord application id (from discord.com/developers). Empty = the id built into this release.</summary>
     public string DiscordApplicationId { get; set; } = string.Empty;
 
+    /// <summary>Look for a new version on GitHub when the app opens (and every few hours while it runs).</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>Version the user rejected: it is not offered again when the app opens (Settings can still install it).</summary>
+    public string SkippedUpdateVersion { get; set; } = string.Empty;
+
     public IReadOnlyList<string> GetTargetProcessNames() =>
         TargetProcessNames.Split(new[] { ';', ',', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(n => n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? n : n + ".exe")

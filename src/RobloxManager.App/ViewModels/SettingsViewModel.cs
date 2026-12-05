@@ -30,8 +30,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public SettingsViewModel(AppStore store, SettingsRepository repo, PerformanceHistoryRepository history, MonitoringService monitor,
         GpuMonitor gpu, ToastService toasts, DialogService dialogs, AppPaths paths, AppDatabase db, MultiInstanceGuard multiInstance, AppProfileService appProfile,
-        DiscordPresenceService discord, InstanceService instances, System.Windows.Threading.Dispatcher dispatcher)
+        DiscordPresenceService discord, InstanceService instances, UpdateViewModel updates, System.Windows.Threading.Dispatcher dispatcher)
     {
+        Updates = updates;
         _instances = instances;
         _multiInstance = multiInstance;
         _appProfile = appProfile;
@@ -49,6 +50,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     public AppStore Store { get; }
+
+    /// <summary>Settings → Updates card.</summary>
+    public UpdateViewModel Updates { get; }
 
     public string DataFolder => _paths.Root;
 

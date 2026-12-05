@@ -88,9 +88,10 @@ public static class L
         CultureInfo.CurrentUICulture = Culture;
     }
 
-    /// <summary>Translates a text written in Spanish.</summary>
-    public static string T(string spanish) =>
-        IsEnglish && EnglishStrings.Map.TryGetValue(spanish, out var english) ? english : spanish;
+    /// <summary>Translates a text written in Spanish (or one of the few English keys in <see cref="SpanishStrings"/>).</summary>
+    public static string T(string spanish) => IsEnglish
+        ? EnglishStrings.Map.TryGetValue(spanish, out var english) ? english : spanish
+        : SpanishStrings.Map.TryGetValue(spanish, out var shown) ? shown : spanish;
 
     /// <summary>Marks a Spanish text for translation without translating it yet (it is stored and translated when shown).</summary>
     public static string N(string spanish) => spanish;
@@ -98,12 +99,26 @@ public static class L
     /// <summary>Translates a composite format string written in Spanish and formats it with the current culture.</summary>
     public static string F(string spanishFormat, params object?[] args) => string.Format(Culture, T(spanishFormat), args);
 
-    /// <summary>The Spanish text and its English version, to recognise data that was saved in either language.</summary>
-    public static IReadOnlyList<string> Variants(string spanish) =>
-        EnglishStrings.Map.TryGetValue(spanish, out var english) && english != spanish ? new[] { spanish, english } : new[] { spanish };
+    /// <summary>The key and every way it is shown, to recognise data that was saved in either language.</summary>
+    public static IReadOnlyList<string> Variants(string spanish)
+    {
+        var all = new List<string> { spanish };
+        if (EnglishStrings.Map.TryGetValue(spanish, out var english) && !all.Contains(english))
+        {
+            all.Add(english);
+        }
 
-    /// <summary>Spanish source of a text that may be shown in English (the text itself if it is not a known translation).</summary>
-    public static string Source(string text) => EnglishStrings.Reverse.TryGetValue(text, out var spanish) ? spanish : text;
+        if (SpanishStrings.Map.TryGetValue(spanish, out var shown) && !all.Contains(shown))
+        {
+            all.Add(shown);
+        }
+
+        return all;
+    }
+
+    /// <summary>Key of a text that may be shown translated (the text itself if it is not a known translation).</summary>
+    public static string Source(string text) =>
+        EnglishStrings.Reverse.TryGetValue(text, out var key) || SpanishStrings.Reverse.TryGetValue(text, out key) ? key : text;
 
     /// <summary>Picks the singular or plural form (both written in Spanish, with {0} for the number).</summary>
     public static string Plural(long count, string singular, string plural) => F(count == 1 ? singular : plural, count);

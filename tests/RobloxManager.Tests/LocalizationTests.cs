@@ -143,6 +143,37 @@ public sealed class LocalizationTests
     }
 
     [Fact]
+    public void EnglishKeys_AreShownInSpanish_AndStoredWithTheirKey()
+    {
+        // Every English key with a Spanish text is a real UI text, and none is left in English.
+        foreach (var (key, spanish) in SpanishStrings.Map)
+        {
+            Assert.True(EnglishStrings.Map.ContainsKey(key), $"«{key}» no se usa en la interfaz");
+            Assert.NotEqual(key, spanish);
+        }
+
+        string before = L.Code;
+        try
+        {
+            L.SetLanguage(L.Spanish);
+            Assert.Equal("Ajustes", L.T("Settings"));
+            Assert.Equal("Instancias", L.T("Instances"));
+            Assert.Equal("Instancia de Roblox n.º 2", L.F("Roblox Instance #{0}", 2));
+            Assert.Equal("Bajo consumo", L.T("Low Resources"));
+            Assert.Equal("Low Resources", L.Source("Bajo consumo")); // built-in profiles keep their stored name
+            Assert.Equal(new[] { "Balanced", "Equilibrado" }, L.Variants("Balanced"));
+
+            L.SetLanguage(L.English);
+            Assert.Equal("Settings", L.T("Settings"));
+            Assert.Equal("Roblox Instance #2", L.F("Roblox Instance #{0}", 2));
+        }
+        finally
+        {
+            L.SetLanguage(before);
+        }
+    }
+
+    [Fact]
     public void Normalize_AcceptsKnownCodesOnly()
     {
         Assert.Equal(L.English, L.Normalize("EN"));

@@ -19,7 +19,7 @@ internal static partial class EnglishStrings
         m["Roblox Manager Ultimate — versión antigua"] = "Roblox Manager Ultimate — old version";
         m["No se pudo iniciar la aplicación:\n\n{0}\n\nRevisa los registros en {1}."] = "The app could not start:\n\n{0}\n\nCheck the logs in {1}.";
         m["Varias cuentas: no disponible todavía"] = "Multiple accounts: not available yet";
-        m["Roblox ya estaba abierto (quizá en la bandeja del sistema). Pulsa «Activar ahora» en Settings: cerrará Roblox y activará las varias cuentas a la vez."] = "Roblox was already open (maybe in the system tray). Press \"Enable now\" in Settings: it will close Roblox and enable several accounts at once.";
+        m["Roblox ya estaba abierto (quizá en la bandeja del sistema). Pulsa «Activar ahora» en Ajustes: cerrará Roblox y activará las varias cuentas a la vez."] = "Roblox was already open (maybe in the system tray). Press \"Enable now\" in Settings: it will close Roblox and enable several accounts at once.";
         m["Base de datos anterior conservada"] = "Previous database kept";
         m["Se encontró una base de datos incompatible y se guardó como copia de seguridad: {0}"] = "An incompatible database was found and saved as a backup: {0}";
         m["Error inesperado"] = "Unexpected error";
@@ -48,7 +48,7 @@ internal static partial class EnglishStrings
         m["No se pudo descifrar la sesión de {0} (¿otro usuario de Windows?). Vuelve a iniciar sesión."] = "The session of {0} could not be decrypted (another Windows user?). Sign in again.";
         m["No se pudo contactar con Roblox: {0}"] = "Could not reach Roblox: {0}";
         m["Windows no pudo abrir Roblox: {0}"] = "Windows could not open Roblox: {0}";
-        m[" Aviso: Roblox ya estaba abierto antes que la app, así que la multi-instancia no está activa; pulsa «Activar ahora» en Settings para cerrarlo y abrir varias cuentas a la vez."] = " Note: Roblox was already open before the app, so multi-instance is not active; press \"Enable now\" in Settings to close it and open several accounts at once.";
+        m[" Aviso: Roblox ya estaba abierto antes que la app, así que la multi-instancia no está activa; pulsa «Activar ahora» en Ajustes para cerrarlo y abrir varias cuentas a la vez."] = " Note: Roblox was already open before the app, so multi-instance is not active; press \"Enable now\" in Settings to close it and open several accounts at once.";
         m["Abriendo Roblox como {0}."] = "Opening Roblox as {0}.";
         m["Entrando como {0} en el place {1}."] = "Joining place {1} as {0}.";
         m["Sin sesión"] = "Not signed in";
@@ -77,7 +77,7 @@ internal static partial class EnglishStrings
         m["Aceptar"] = "OK";
         m["Cancelar"] = "Cancel";
         m["Entendido"] = "Got it";
-        m["Falta el Application ID de Discord (Settings → Discord)."] = "The Discord Application ID is missing (Settings → Discord).";
+        m["Falta el Application ID de Discord (Ajustes → Discord)."] = "The Discord Application ID is missing (Settings → Discord).";
         m["Gestionando 1 cuenta de Roblox"] = "Managing 1 Roblox account";
         m["Gestionando {0} cuentas de Roblox"] = "Managing {0} Roblox accounts";
         m["Sin instancias abiertas"] = "No instances open";
@@ -151,7 +151,7 @@ internal static partial class EnglishStrings
         m["Olvidar sesión"] = "Forget session";
         m["Se borrará la sesión guardada de «{0}». Tendrás que volver a iniciar sesión para jugar con ella."] = "The saved session of \"{0}\" will be deleted. You will have to sign in again to play with it.";
         m["Eliminar cuenta"] = "Remove account";
-        m["¿Quitar «{0}» del gestor? Se borran su sesión guardada y sus datos locales (sus horas jugadas se conservan en Playtime); tu cuenta de Roblox no se ve afectada."] = "Remove \"{0}\" from the manager? Its saved session and local data are deleted (its played hours are kept in Playtime); your Roblox account is not affected.";
+        m["¿Quitar «{0}» del gestor? Se borran su sesión guardada y sus datos locales (sus horas jugadas se conservan en Horas jugadas); tu cuenta de Roblox no se ve afectada."] = "Remove \"{0}\" from the manager? Its saved session and local data are deleted (its played hours are kept in Playtime); your Roblox account is not affected.";
         m["Eliminar"] = "Remove";
 
         // ---- App account ----
@@ -280,7 +280,7 @@ internal static partial class EnglishStrings
         m["No se pudo calcular"] = "Could not calculate";
         m["Perfil «Óptimo (calculado)» guardado"] = "Profile \"Optimal (calculated)\" saved";
         m["Óptimo (calculado)"] = "Optimal (calculated)";
-        m["Aplicado a {0} de {1} instancias. Asígnalo a tus cuentas en Accounts para que se aplique al pulsar Jugar."] = "Applied to {0} of {1} instances. Assign it to your accounts in Accounts so it is applied when you press Play.";
+        m["Aplicado a {0} de {1} instancias. Asígnalo a tus cuentas en Cuentas para que se aplique al pulsar Jugar."] = "Applied to {0} of {1} instances. Assign it to your accounts in Accounts so it is applied when you press Play.";
         m["RAM liberada"] = "RAM freed";
         m["No se pudo liberar"] = "Could not free";
         m["{0}: las páginas pasan a memoria en espera; Roblox recarga solo lo que use."] = "{0}: pages move to standby memory; Roblox reloads only what it uses.";
@@ -443,9 +443,9 @@ internal static partial class EnglishStrings
 
         // ---- Limit editor ----
         m["Nombre de la instancia"] = "Instance name";
-        m["Vacío = Roblox Instance #N"] = "Empty = Roblox Instance #N";
+        m["Vacío = Instancia de Roblox n.º N"] = "Empty = Roblox Instance #N";
         m["Cuenta asociada (manual)"] = "Linked account (manual)";
-        m["Se asocia sola al pulsar «Jugar» en Accounts. Si abriste Roblox por fuera, indícala aquí."] = "It is linked automatically when you press \"Play\" in Accounts. If you opened Roblox outside the app, set it here.";
+        m["Se asocia sola al pulsar «Jugar» en Cuentas. Si abriste Roblox por fuera, indícala aquí."] = "It is linked automatically when you press \"Play\" in Accounts. If you opened Roblox outside the app, set it here.";
         m["Resultado (leído de Windows)"] = "Result (read from Windows)";
         m["Quitar límites"] = "Remove limits";
         m["Aplicar"] = "Apply";
@@ -726,7 +726,7 @@ internal static partial class EnglishStrings
         m["Límites eliminados."] = "Limits removed.";
         m["Límites eliminados y verificado con Windows: memoria y CPU sin restricción. La instancia sigue en su Job (Windows no permite sacarla), pero sin límites."] = "Limits removed and verified with Windows: memory and CPU unrestricted. The instance stays in its Job (Windows does not allow taking it out), but without limits.";
         m["ninguno"] = "none";
-        m["Monitorización de GPU desactivada en Settings."] = "GPU monitoring disabled in Settings.";
+        m["Monitorización de GPU desactivada en Ajustes."] = "GPU monitoring disabled in Settings.";
         m["Error leyendo contadores de GPU: "] = "Error reading GPU counters: ";
 
         // ---- Core: process helpers and launcher ----
@@ -776,5 +776,52 @@ internal static partial class EnglishStrings
         m["Máximo 2 GB de RAM en uso y 35 % de CPU. Para jugar con varias cuentas a la vez."] = "At most 2 GB of RAM in use and 35 % CPU. For playing with several accounts at once.";
         m["Lo mínimo para cuentas AFK: 750 MB de RAM en uso, 10 % de CPU y modo ligero. Usa «Calcular configuración mínima» para ajustarlo a tu PC."] = "The minimum for AFK accounts: 750 MB of RAM in use, 10 % CPU and light mode. Use \"Calculate minimum configuration\" to tune it to your PC.";
         m["Tope de RAM en uso y 15 % de CPU. Para cuentas en segundo plano."] = "Cap on RAM in use and 15 % CPU. For background accounts.";
+
+        // Updates (GitHub Releases)
+        m["Ver las novedades y actualizar"] = "See what's new and update";
+        m["Pulsa para ver las novedades"] = "Click to see what's new";
+        m["Aún no se ha comprobado."] = "Not checked yet.";
+        m["Versión instalada: {0}"] = "Installed version: {0}";
+        m["Buscando actualizaciones…"] = "Checking for updates…";
+        m["Tienes la última versión ({0})."] = "You have the latest version ({0}).";
+        m["Sin actualizaciones"] = "No updates";
+        m["Nueva versión {0}"] = "New version {0}";
+        m["Hay una nueva versión: {0} (tienes la {1})."] = "A new version is available: {0} (you have {1}).";
+        m["No se pudo comprobar: {0}"] = "Could not check: {0}";
+        m["No se pudo comprobar"] = "Could not check";
+        m["Nueva actualización disponible"] = "New update available";
+        m["Hay una nueva versión de Roblox Manager Ultimate: {0}.\nTienes la {1}.\n\n¿Quieres actualizar a la nueva versión?"] = "A new version of Roblox Manager Ultimate is available: {0}.\nYou have {1}.\n\nDo you want to update to the new version?";
+        m["Actualizar"] = "Update";
+        m["Ahora no"] = "Not now";
+        m["Actualización rechazada"] = "Update rejected";
+        m["No se te volverá a ofrecer la {0} al abrir la app. Puedes instalarla cuando quieras desde Ajustes → Actualizaciones."] = "Version {0} won't be offered again when the app opens. You can install it any time from Settings → Updates.";
+        m["No se pudo instalar"] = "Could not install";
+        m["No se pudo iniciar el instalador: {0}"] = "The installer could not be started: {0}";
+        m["Actualizaciones"] = "Updates";
+        m["Las versiones nuevas se publican en GitHub. Antes de instalar verás lo que añade cada una y podrás aceptarla o rechazarla."] = "New versions are published on GitHub. Before installing you'll see what each one adds and you can accept or reject it.";
+        m["Buscar actualizaciones"] = "Check for updates";
+        m["Ver novedades e instalar"] = "See what's new and install";
+        m["Avisarme al abrir la app si hay una versión nueva"] = "Tell me when the app opens if there is a new version";
+        m["Novedades"] = "What's new";
+        m["Rechazar"] = "Reject";
+        m["Aceptar y actualizar"] = "Accept and update";
+        m["Novedades de la versión {0}"] = "What's new in version {0}";
+        m["Tienes la {0} · {1:N1} MB"] = "You have {0} · {1:N1} MB";
+        m["La app se cerrará para instalarla y se volverá a abrir sola. Tus cuentas, ajustes y horas se conservan."] = "The app will close to install it and reopen by itself. Your accounts, settings and hours are kept.";
+        m["Abrir la descarga"] = "Open the download";
+        m["Esta copia es portable: descarga el ZIP nuevo desde GitHub y sustitúyela."] = "This is a portable copy: download the new ZIP from GitHub and replace it.";
+        m["Descargando la actualización…"] = "Downloading the update…";
+        m["Descargando la actualización… {0:0} %"] = "Downloading the update… {0:0} %";
+        m["Descarga verificada. Instalando…"] = "Download verified. Installing…";
+        m["Reintentar"] = "Retry";
+        m["No se pudo conectar con GitHub. Comprueba tu conexión a Internet."] = "Could not connect to GitHub. Check your Internet connection.";
+        m["GitHub ha limitado las consultas por ahora. Vuelve a intentarlo dentro de un rato."] = "GitHub is limiting requests for now. Try again in a while.";
+        m["GitHub respondió con un error ({0})."] = "GitHub returned an error ({0}).";
+        m["Esta versión no incluye notas."] = "This version has no release notes.";
+        m["La descarga no procede del repositorio oficial de la app."] = "The download does not come from the app's official repository.";
+        m["El archivo descargado no coincide con el publicado."] = "The downloaded file does not match the published one.";
+        m["La descarga se cortó antes de terminar. Vuelve a intentarlo."] = "The download stopped before finishing. Try again.";
+        m["El archivo descargado no es un instalador válido."] = "The downloaded file is not a valid installer.";
+        m["No se pudo descargar la actualización: {0}"] = "The update could not be downloaded: {0}";
     }
 }

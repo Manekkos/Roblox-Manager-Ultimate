@@ -41,8 +41,10 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(
         MainNavigation navigation, ToastService toasts, AppStore store,
         DashboardViewModel dashboard, AccountsViewModel accounts, InstancesViewModel instances,
-        ResourceManagerViewModel resources, ProfilesViewModel profiles, SettingsViewModel settings, AppAccountViewModel appAccount, PlaytimeViewModel playtime)
+        ResourceManagerViewModel resources, ProfilesViewModel profiles, SettingsViewModel settings, AppAccountViewModel appAccount, PlaytimeViewModel playtime,
+        UpdateViewModel updates)
     {
+        Updates = updates;
         Navigation = navigation;
         Toasts = toasts;
         Store = store;
@@ -87,6 +89,9 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsElevated { get; } = ElevationHelper.IsElevated;
 
     public string ElevationText => IsElevated ? L.T("Administrador") : L.T("Usuario estándar");
+
+    /// <summary>New-version notice in the sidebar.</summary>
+    public UpdateViewModel Updates { get; }
 
     public string VersionText => $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
 

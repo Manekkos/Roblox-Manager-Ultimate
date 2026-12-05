@@ -147,6 +147,7 @@ public partial class App : Application
         services.AddSingleton<ReconnectService>();
         services.AddSingleton<PlaytimeTracker>();
         services.AddSingleton<DiscordPresenceService>();
+        services.AddSingleton(sp => new RobloxManager.Core.Updates.AppUpdater(sp.GetRequiredService<ILogger<RobloxManager.Core.Updates.AppUpdater>>()));
 
         services.AddSingleton<AppStore>();
         services.AddSingleton<ToastService>();
@@ -163,6 +164,7 @@ public partial class App : Application
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<AppAccountViewModel>();
         services.AddSingleton<PlaytimeViewModel>();
+        services.AddSingleton<UpdateViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
 
@@ -209,11 +211,12 @@ public partial class App : Application
         sp.GetRequiredService<ReconnectService>().Start();
         sp.GetRequiredService<PlaytimeTracker>().Start();
         sp.GetRequiredService<DiscordPresenceService>().Start();
+        sp.GetRequiredService<UpdateViewModel>().Start();
 
         if (store.Settings.MultiInstanceEnabled && sp.GetRequiredService<MultiInstanceGuard>().State == MultiInstanceState.BlockedByRunningRoblox)
         {
             sp.GetRequiredService<ToastService>().Show(L.T("Varias cuentas: no disponible todavía"),
-                L.T("Roblox ya estaba abierto (quizá en la bandeja del sistema). Pulsa «Activar ahora» en Settings: cerrará Roblox y activará las varias cuentas a la vez."),
+                L.T("Roblox ya estaba abierto (quizá en la bandeja del sistema). Pulsa «Activar ahora» en Ajustes: cerrará Roblox y activará las varias cuentas a la vez."),
                 ToastKind.Warning, 14);
         }
 

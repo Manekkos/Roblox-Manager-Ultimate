@@ -123,7 +123,7 @@ public sealed class MonitoringService : IDisposable
         GpuSnapshot gpu;
         if (!_gpuEnabled)
         {
-            gpu = GpuSnapshot.Unavailable(L.T("Monitorización de GPU desactivada en Settings."));
+            gpu = GpuSnapshot.Unavailable(L.T("Monitorización de GPU desactivada en Ajustes."));
         }
         else
         {
