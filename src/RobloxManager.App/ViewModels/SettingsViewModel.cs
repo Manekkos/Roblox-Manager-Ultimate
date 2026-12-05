@@ -26,11 +26,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly MultiInstanceGuard _multiInstance;
     private readonly AppProfileService _appProfile;
     private readonly DiscordPresenceService _discord;
+    private readonly InstanceService _instances;
 
     public SettingsViewModel(AppStore store, SettingsRepository repo, PerformanceHistoryRepository history, MonitoringService monitor,
         GpuMonitor gpu, ToastService toasts, DialogService dialogs, AppPaths paths, AppDatabase db, MultiInstanceGuard multiInstance, AppProfileService appProfile,
-        DiscordPresenceService discord, System.Windows.Threading.Dispatcher dispatcher)
+        DiscordPresenceService discord, InstanceService instances, System.Windows.Threading.Dispatcher dispatcher)
     {
+        _instances = instances;
         _multiInstance = multiInstance;
         _appProfile = appProfile;
         _discord = discord;
@@ -130,16 +132,65 @@ public sealed partial class SettingsViewModel : ObservableObject
         (MultiInstanceStatusKey, MultiInstanceStatus) = _multiInstance.State switch
         {
             MultiInstanceState.Active => ("ok", L.T("Activa: puedes abrir varias cuentas a la vez.")),
-            MultiInstanceState.BlockedByRunningRoblox => ("warn", L.T("Bloqueada: Roblox ya estaba abierto (quizá en la bandeja). Ciérralo del todo y pulsa «Activar ahora».")),
+            MultiInstanceState.BlockedByRunningRoblox => ("warn", L.T("Bloqueada: Roblox ya estaba abierto (quizá en la bandeja). Pulsa «Activar ahora» para cerrarlo y activarla.")),
             MultiInstanceState.Failed => ("error", L.T("No se pudo activar (consulta los registros).")),
             _ => ("muted", L.T("Desactivada: Roblox solo permitirá una instancia.")),
         };
     }
 
+    /// <summary>
+    /// Takes Roblox's single-instance lock. If a Roblox client already holds it (often one left in the system tray),
+    /// asks the user and then closes every Roblox client so the lock is released, and takes it.
+    /// Stays on the UI thread: the lock belongs to the thread that takes it.
+    /// </summary>
     [RelayCommand]
-    private void ActivateMultiInstance()
+    private async Task ActivateMultiInstance()
     {
         var state = _multiInstance.Enable();
+        if (state == MultiInstanceState.BlockedByRunningRoblox)
+        {
+            var running = _instances.FindRunningRoblox();
+            if (running.Count == 0)
+            {
+                UpdateMultiInstanceStatus();
+                _toasts.Show(L.T("No se pudo activar"),
+                    L.T("Roblox no está abierto, pero otro programa retiene su bloqueo de instancia única (¿otro gestor de cuentas?). Ciérralo y vuelve a pulsar «Activar ahora»."),
+                    ToastKind.Warning, 12);
+                return;
+            }
+
+            if (!_dialogs.Confirm(L.T("Cerrar Roblox para activar varias cuentas"),
+                    L.Plural(running.Count,
+                        "Para abrir varias cuentas a la vez hay que cerrar Roblox del todo, también el que está en la bandeja del sistema.\n\nSe cerrará {0} proceso de Roblox. Si estás jugando, saldrás de la partida.",
+                        "Para abrir varias cuentas a la vez hay que cerrar Roblox del todo, también el que está en la bandeja del sistema.\n\nSe cerrarán {0} procesos de Roblox. Si estás jugando, saldrás de esas partidas."),
+                    L.T("Cerrar Roblox y activar"), danger: true))
+            {
+                return;
+            }
+
+            int closed = _instances.ForceTerminateAll(running);
+
+            // Windows frees the lock when the last client exits; retry for a few seconds while they finish closing.
+            for (int i = 0; i < 25 && state != MultiInstanceState.Active; i++)
+            {
+                await Task.Delay(400);
+                state = _multiInstance.Enable();
+                if (state == MultiInstanceState.BlockedByRunningRoblox && i % 5 == 4)
+                {
+                    _instances.ForceTerminateAll(_instances.FindRunningRoblox()); // a launcher may have started another client
+                }
+            }
+
+            _instances.RefreshNow();
+            UpdateMultiInstanceStatus();
+            _toasts.Show(state == MultiInstanceState.Active ? L.T("Varias instancias activas") : L.T("No se pudo activar"),
+                state == MultiInstanceState.Active
+                    ? L.Plural(closed, "Roblox se cerró ({0} proceso). Ya puedes abrir varias cuentas a la vez.", "Roblox se cerró ({0} procesos). Ya puedes abrir varias cuentas a la vez.")
+                    : MultiInstanceStatus,
+                state == MultiInstanceState.Active ? ToastKind.Success : ToastKind.Warning, 10);
+            return;
+        }
+
         UpdateMultiInstanceStatus();
         _toasts.Show(state == MultiInstanceState.Active ? L.T("Varias instancias activas") : L.T("No se pudo activar"), MultiInstanceStatus,
             state == MultiInstanceState.Active ? ToastKind.Success : ToastKind.Warning, 8);

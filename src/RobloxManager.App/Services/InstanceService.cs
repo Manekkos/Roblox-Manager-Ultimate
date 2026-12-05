@@ -347,6 +347,30 @@ public sealed class InstanceService : IDisposable
         return RobloxLauncher.ForceTerminate(item.Identity, _store.Settings.GetTargetProcessNames().ToList());
     }
 
+    /// <summary>Roblox clients and launchers running now (one of them holds Roblox's single-instance lock).</summary>
+    public List<ProcessIdentity> FindRunningRoblox() => RobloxLauncher.FindRunning(RobloxExecutables());
+
+    /// <summary>Force-closes the given Roblox processes (verified, managed executables only). The caller MUST have
+    /// obtained explicit user confirmation. Returns how many were closed.</summary>
+    public int ForceTerminateAll(IEnumerable<ProcessIdentity> processes)
+    {
+        var allowed = RobloxExecutables();
+        int closed = 0;
+        foreach (var identity in processes)
+        {
+            MarkClosedByApp(identity.Key); // never auto-reconnect these
+            if (RobloxLauncher.ForceTerminate(identity, allowed).Success)
+            {
+                closed++;
+            }
+        }
+
+        return closed;
+    }
+
+    private List<string> RobloxExecutables() =>
+        _store.Settings.GetTargetProcessNames().Append("RobloxPlayerLauncher.exe").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     private readonly ConcurrentDictionary<string, DateTime> _closedByApp = new();
 
     public void MarkClosedByApp(string key) => _closedByApp[key] = DateTime.UtcNow;

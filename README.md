@@ -16,22 +16,22 @@ Gestor de escritorio para Windows 10/11 (x64) que detecta las instancias de Robl
 | `src/RobloxManager.Core` | Win32/Job Objects, detección de procesos, límites, GPU (PDH + DXGI + NVML), FPS (ETW), API pública de Roblox, DPAPI |
 | `src/RobloxManager.Data` | SQLite (Microsoft.Data.Sqlite), migraciones y repositorios |
 | `src/RobloxManager.App` | Interfaz WPF con MVVM (CommunityToolkit.Mvvm) y tema oscuro |
-| `tests/RobloxManager.Tests` | 86 pruebas automatizadas (xUnit) |
+| `tests/RobloxManager.Tests` | 88 pruebas automatizadas (xUnit) |
 | `tests/RobloxManager.TestHost` | Proceso auxiliar inofensivo sobre el que se prueban los límites |
 | `installer/RobloxManagerUltimate.iss` | Script de Inno Setup 6 |
 | `build.ps1` | Compila, prueba, publica y empaqueta |
-| `artifacts/` | Resultado: `RobloxManagerUltimate-Setup-1.4.6.exe`, ZIP portable y `publish/RobloxManagerUltimate.exe` |
+| `artifacts/` | Resultado: `RobloxManagerUltimate-Setup-1.4.7.exe`, ZIP portable y `publish/RobloxManagerUltimate.exe` |
 
 ## Cómo abrir la app
 
-1. Haz doble clic en `artifacts\RobloxManagerUltimate-Setup-1.4.6.exe` y sigue el asistente (no pide administrador).
+1. Haz doble clic en `artifacts\RobloxManagerUltimate-Setup-1.4.7.exe` y sigue el asistente (no pide administrador).
 2. Ábrela desde el **menú Inicio**, buscando «Roblox Manager Ultimate», o desde el acceso directo del escritorio si lo marcaste.
 
 Sin instalar: abre `artifacts\publish\RobloxManagerUltimate.exe`, o descomprime el ZIP portable en cualquier carpeta y ejecuta `RobloxManagerUltimate.exe`.
 
 ## Instalación
 
-- **Instalador:** ejecuta `artifacts\RobloxManagerUltimate-Setup-1.4.6.exe`. Por defecto instala solo para tu usuario, sin pedir permisos de administrador.
+- **Instalador:** ejecuta `artifacts\RobloxManagerUltimate-Setup-1.4.7.exe`. Por defecto instala solo para tu usuario, sin pedir permisos de administrador.
 - **Portable:** descomprime el ZIP y ejecuta `RobloxManagerUltimate.exe`.
 
 Ninguna de las dos opciones necesita tener .NET instalado (la aplicación es autocontenida).
@@ -106,8 +106,8 @@ Es la idea del «cap probe» de RobloxMultiHub (bajar el tope mientras se vigila
 - **Seguridad:** la sesión equivale a tener la cuenta abierta. Solo se envía a `*.roblox.com` por HTTPS, nunca se escribe en los registros ni se muestra en pantalla, y solo se descifra en el momento de lanzar. «Olvidar sesión» o «Eliminar» la borran del disco. Nunca se importan cookies de otros navegadores.
 
 ### Varias instancias a la vez
-- Con la opción activada (Settings), la app crea y retiene el mutex `ROBLOX_singletonMutex` **antes** de que arranque Roblox. Así cada cliente nuevo cree que es el primero. Es la técnica de los gestores de cuentas habituales; no inyecta nada ni toca procesos de Roblox.
-- **Requisito:** Roblox debe estar cerrado del todo, incluido el icono de la bandeja, cuando la app toma el mutex. Si Roblox ya estaba abierto, la app lo indica y en Settings → «Activar ahora» se reintenta.
+- Con la opción activada (Settings), la app crea y retiene el mutex `ROBLOX_singletonMutex` **antes** de que arranque Roblox. Así cada cliente nuevo cree que es el primero. Es la técnica de los gestores de cuentas habituales; no inyecta nada en Roblox.
+- **Requisito:** Roblox debe estar cerrado del todo, incluido el icono de la bandeja, cuando la app toma el mutex. Si Roblox ya estaba abierto, la app lo indica. En Settings, «Activar ahora» te pide confirmación, cierra todos los procesos de Roblox (también el de la bandeja; si estabas jugando, sales de la partida) y toma el mutex en cuanto Windows lo libera. Solo cierra ejecutables de Roblox verificados, y esas instancias no se reconectan solas.
 - Roblox no soporta oficialmente varias instancias, y una actualización del cliente puede cambiar el nombre del mutex y romper esta función.
 
 ### App Account (tu configuración en cualquier PC)
@@ -165,7 +165,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - Se registran las excepciones no controladas, y al salir (incluso tras un error fatal) se liberan Jobs, PDH y la sesión ETW.
 - Los registros diarios están en `logs\` y no contienen secretos.
 
-## Pruebas (86, verificadas el 04/12/2026)
+## Pruebas (88, verificadas el 05/12/2026)
 - **Detección:** identidad estable, altas y bajas, procesos protegidos y PID reutilizados.
 - **RAM en uso (estilo RobloxMultiHub):** el tope mantiene la RAM bajo el límite sin administrador mientras el proceso sigue reservando memoria; el modo ligero cambia la prioridad según el foco; el optimizador encuentra el mínimo de un «juego» que usa 300 MB y deja el proceso como estaba; la migración 5 corrige límites peligrosos.
 - **RAM:** el límite estricto bloquea las asignaciones de verdad, se puede modificar y quitar, el límite del Job funciona, se pide confirmación por debajo del uso actual, «solo avisar» no impone nada y el Working Set se reporta como no estricto.
@@ -174,7 +174,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - **Persistencia:** migraciones, perfiles, ajustes corruptos, notas cifradas y recuperación de una base de datos incompatible.
 - **Estadísticas:** sistema, GPU, cálculo de FPS y servicio de monitorización.
 - **Recursos nativos:** 2000 Jobs, 300 escaneos y 100 lecturas de GPU sin fugas de handles.
-- **Gestor de cuentas:** ticket con CSRF y rotación de sesión (servidor simulado), sesión caducada, URI de lanzamiento, intérprete de enlaces, sesión cifrada en reposo y guard de multi-instancia.
+- **Gestor de cuentas:** ticket con CSRF y rotación de sesión (servidor simulado), sesión caducada, URI de lanzamiento, intérprete de enlaces, sesión cifrada en reposo y guard de multi-instancia, y que «Activar ahora» encuentra y cierra el proceso que retiene el mutex (sobre el TestHost) y después lo toma.
 - **App Account y registros:** cifrado (contraseña correcta, incorrecta, datos o nombre manipulados), traspaso de ajustes y perfiles a una instalación vacía sin cuentas de Roblox, sustitución conservando los ids, detección de desconexiones frente a teletransportes, lectura incremental con líneas a medias y asociación de registros por hora de inicio. Además se comprobó de punta a punta (crear, reinstalar, iniciar sesión, sincronizar entre dos PC, cerrar sesión) y sobre los registros reales.
 - **Playtime y Discord:** acumulación por cuenta y día con ventana de 2 semanas, cálculo a partir del historial (migración 7), formato de trama del IPC de Discord y JSON de la actividad (límites, solo botones https). También se probó contra el Discord real: reconoce la tubería y el saludo, y rechaza un ID ficticio.
 - **Idioma:** todos los textos de la interfaz tienen traducción al inglés con los mismos marcadores, no sobra ninguna traducción y el cambio de idioma cambia textos y formato de números.

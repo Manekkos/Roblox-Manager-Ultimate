@@ -129,6 +129,28 @@ public static class RobloxLauncher
         }
     }
 
+    /// <summary>Running processes whose executable file name is one of <paramref name="executables"/>.</summary>
+    public static List<ProcessIdentity> FindRunning(IEnumerable<string> executables)
+    {
+        var found = new List<ProcessIdentity>();
+        foreach (string exe in executables.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe)))
+            {
+                using (process)
+                {
+                    if (ProcessHelpers.TryGetIdentity(process.Id) is { } identity
+                        && string.Equals(identity.ExecutableName, exe, StringComparison.OrdinalIgnoreCase))
+                    {
+                        found.Add(identity);
+                    }
+                }
+            }
+        }
+
+        return found;
+    }
+
     private static bool IsAllowedTarget(ProcessIdentity identity, IReadOnlyCollection<string> allowed, out string reason)
     {
         if (ProcessGuard.IsProtected(identity, out reason))

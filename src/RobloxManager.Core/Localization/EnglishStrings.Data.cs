@@ -19,7 +19,7 @@ internal static partial class EnglishStrings
         m["Roblox Manager Ultimate — versión antigua"] = "Roblox Manager Ultimate — old version";
         m["No se pudo iniciar la aplicación:\n\n{0}\n\nRevisa los registros en {1}."] = "The app could not start:\n\n{0}\n\nCheck the logs in {1}.";
         m["Varias cuentas: no disponible todavía"] = "Multiple accounts: not available yet";
-        m["Roblox ya estaba abierto (quizá en la bandeja del sistema). Ciérralo del todo y pulsa «Activar» en Settings para poder abrir varias cuentas a la vez."] = "Roblox was already open (maybe in the system tray). Close it completely and press \"Enable now\" in Settings to open several accounts at once.";
+        m["Roblox ya estaba abierto (quizá en la bandeja del sistema). Pulsa «Activar ahora» en Settings: cerrará Roblox y activará las varias cuentas a la vez."] = "Roblox was already open (maybe in the system tray). Press \"Enable now\" in Settings: it will close Roblox and enable several accounts at once.";
         m["Base de datos anterior conservada"] = "Previous database kept";
         m["Se encontró una base de datos incompatible y se guardó como copia de seguridad: {0}"] = "An incompatible database was found and saved as a backup: {0}";
         m["Error inesperado"] = "Unexpected error";
@@ -48,7 +48,7 @@ internal static partial class EnglishStrings
         m["No se pudo descifrar la sesión de {0} (¿otro usuario de Windows?). Vuelve a iniciar sesión."] = "The session of {0} could not be decrypted (another Windows user?). Sign in again.";
         m["No se pudo contactar con Roblox: {0}"] = "Could not reach Roblox: {0}";
         m["Windows no pudo abrir Roblox: {0}"] = "Windows could not open Roblox: {0}";
-        m[" Aviso: Roblox ya estaba abierto antes que la app, así que la multi-instancia no está activa; cierra Roblox (también el icono de la bandeja) para abrir varias cuentas a la vez."] = " Note: Roblox was already open before the app, so multi-instance is not active; close Roblox (including the tray icon) to open several accounts at once.";
+        m[" Aviso: Roblox ya estaba abierto antes que la app, así que la multi-instancia no está activa; pulsa «Activar ahora» en Settings para cerrarlo y abrir varias cuentas a la vez."] = " Note: Roblox was already open before the app, so multi-instance is not active; press \"Enable now\" in Settings to close it and open several accounts at once.";
         m["Abriendo Roblox como {0}."] = "Opening Roblox as {0}.";
         m["Entrando como {0} en el place {1}."] = "Joining place {1} as {0}.";
         m["Sin sesión"] = "Not signed in";
@@ -295,11 +295,18 @@ internal static partial class EnglishStrings
         m["Ejecutando como usuario estándar (recomendado)"] = "Running as a standard user (recommended)";
         m["{0} procesadores lógicos · GPU: {1}"] = "{0} logical processors · GPU: {1}";
         m["Activa: puedes abrir varias cuentas a la vez."] = "On: you can open several accounts at once.";
-        m["Bloqueada: Roblox ya estaba abierto (quizá en la bandeja). Ciérralo del todo y pulsa «Activar ahora»."] = "Blocked: Roblox was already open (maybe in the tray). Close it completely and press \"Enable now\".";
+        m["Bloqueada: Roblox ya estaba abierto (quizá en la bandeja). Pulsa «Activar ahora» para cerrarlo y activarla."] = "Blocked: Roblox was already open (maybe in the tray). Press \"Enable now\" to close it and enable multi-instance.";
         m["No se pudo activar (consulta los registros)."] = "Could not enable it (check the logs).";
         m["Desactivada: Roblox solo permitirá una instancia."] = "Off: Roblox will allow only one instance.";
         m["Varias instancias activas"] = "Multiple instances enabled";
         m["No se pudo activar"] = "Could not enable";
+        m["Roblox no está abierto, pero otro programa retiene su bloqueo de instancia única (¿otro gestor de cuentas?). Ciérralo y vuelve a pulsar «Activar ahora»."] = "Roblox is not open, but another program holds its single-instance lock (another account manager?). Close it and press \"Enable now\" again.";
+        m["Cerrar Roblox para activar varias cuentas"] = "Close Roblox to enable several accounts";
+        m["Para abrir varias cuentas a la vez hay que cerrar Roblox del todo, también el que está en la bandeja del sistema.\n\nSe cerrará {0} proceso de Roblox. Si estás jugando, saldrás de la partida."] = "To open several accounts at once Roblox must be fully closed, including the one in the system tray.\n\n{0} Roblox process will be closed. If you are playing, you will leave the game.";
+        m["Para abrir varias cuentas a la vez hay que cerrar Roblox del todo, también el que está en la bandeja del sistema.\n\nSe cerrarán {0} procesos de Roblox. Si estás jugando, saldrás de esas partidas."] = "To open several accounts at once Roblox must be fully closed, including the one in the system tray.\n\n{0} Roblox processes will be closed. If you are playing, you will leave those games.";
+        m["Cerrar Roblox y activar"] = "Close Roblox and enable";
+        m["Roblox se cerró ({0} proceso). Ya puedes abrir varias cuentas a la vez."] = "Roblox was closed ({0} process). You can now open several accounts at once.";
+        m["Roblox se cerró ({0} procesos). Ya puedes abrir varias cuentas a la vez."] = "Roblox was closed ({0} processes). You can now open several accounts at once.";
         m["{0:N0} muestras guardadas"] = "{0:N0} samples saved";
         m["Debe ser un número positivo."] = "It must be a positive number.";
         m["Indica solo nombres de ejecutable (p. ej. RobloxPlayerBeta.exe), sin rutas."] = "Enter only executable names (e.g. RobloxPlayerBeta.exe), without paths.";

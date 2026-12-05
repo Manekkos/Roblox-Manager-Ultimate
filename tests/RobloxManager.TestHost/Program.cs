@@ -6,9 +6,11 @@ using System.Runtime.InteropServices;
 //   free              release everything allocated → "OK"
 //   burn <threads> <ms>  spin <threads> threads for <ms> → "OK <cpuMs>" (process CPU time consumed)
 //   affinity          → "OK <mask>"
+//   mutex <name>      create and hold a named mutex (stands in for Roblox's single-instance lock) → "OK" or "FAIL"
 //   exit
 var blocks = new List<IntPtr>();
 CancellationTokenSource? hotCts = null;
+var heldMutexes = new List<Mutex>();
 const int ChunkMb = 8;
 Console.WriteLine("READY");
 
@@ -54,6 +56,14 @@ while ((line = Console.ReadLine()) is not null)
             }
 
             Console.WriteLine(ok ? $"OK {done}" : $"FAIL {done}");
+            break;
+        }
+
+        case "mutex":
+        {
+            var mutex = new Mutex(true, parts[1], out bool createdNew);
+            heldMutexes.Add(mutex);
+            Console.WriteLine(createdNew ? "OK" : "FAIL");
             break;
         }
 

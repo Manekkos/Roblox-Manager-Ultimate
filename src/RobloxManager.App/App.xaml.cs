@@ -213,7 +213,7 @@ public partial class App : Application
         if (store.Settings.MultiInstanceEnabled && sp.GetRequiredService<MultiInstanceGuard>().State == MultiInstanceState.BlockedByRunningRoblox)
         {
             sp.GetRequiredService<ToastService>().Show(L.T("Varias cuentas: no disponible todavía"),
-                L.T("Roblox ya estaba abierto (quizá en la bandeja del sistema). Ciérralo del todo y pulsa «Activar» en Settings para poder abrir varias cuentas a la vez."),
+                L.T("Roblox ya estaba abierto (quizá en la bandeja del sistema). Pulsa «Activar ahora» en Settings: cerrará Roblox y activará las varias cuentas a la vez."),
                 ToastKind.Warning, 14);
         }
 
