@@ -10,6 +10,9 @@ public enum AntiAfkAction
 
     /// <summary>Space bar (the character jumps once).</summary>
     Space,
+
+    /// <summary>Several left clicks in the middle of the window (may press a game button that is right in the middle).</summary>
+    LeftClicks,
 }
 
 /// <summary>
@@ -20,6 +23,11 @@ public enum AntiAfkAction
 /// </summary>
 public static class AntiAfkInput
 {
+    public const int DefaultClicks = 3;
+    public const int MaxClicks = 10;
+
+    public static int ClampClicks(int clicks) => Math.Clamp(clicks, 1, MaxClicks);
+
     /// <summary>Milliseconds since the last keyboard/mouse input on this PC (from any program, including ours).</summary>
     public static uint MillisecondsSinceLastInput()
     {
@@ -38,7 +46,8 @@ public static class AntiAfkInput
     /// Brings <paramref name="window"/> to the front, sends <paramref name="action"/> and puts everything back.
     /// Returns false if the window is gone or could not be activated (nothing is sent to another window).
     /// </summary>
-    public static bool Nudge(IntPtr window, AntiAfkAction action)
+    /// <param name="clicks">How many left clicks for <see cref="AntiAfkAction.LeftClicks"/> (1-10).</param>
+    public static bool Nudge(IntPtr window, AntiAfkAction action, int clicks = DefaultClicks)
     {
         if (window == IntPtr.Zero || !IsWindow(window))
         {
@@ -81,9 +90,29 @@ public static class AntiAfkInput
 
                     SetCursorPos(r.Left + (r.Right - r.Left) / 2, r.Top + (r.Bottom - r.Top) / 2);
                     Thread.Sleep(40);
-                    SendMouse(MOUSEEVENTF_RIGHTDOWN);
-                    Thread.Sleep(60);
-                    SendMouse(MOUSEEVENTF_RIGHTUP);
+                    if (action == AntiAfkAction.LeftClicks)
+                    {
+                        int count = ClampClicks(clicks);
+                        for (int i = 0; i < count; i++)
+                        {
+                            if (GetForegroundWindow() != window)
+                            {
+                                break; // the user switched windows: stop clicking
+                            }
+
+                            SendMouse(MOUSEEVENTF_LEFTDOWN);
+                            Thread.Sleep(50);
+                            SendMouse(MOUSEEVENTF_LEFTUP);
+                            Thread.Sleep(180); // slower than a double click
+                        }
+                    }
+                    else
+                    {
+                        SendMouse(MOUSEEVENTF_RIGHTDOWN);
+                        Thread.Sleep(60);
+                        SendMouse(MOUSEEVENTF_RIGHTUP);
+                    }
+
                     break;
             }
 
@@ -163,6 +192,8 @@ public static class AntiAfkInput
     private const uint INPUT_MOUSE = 0;
     private const uint INPUT_KEYBOARD = 1;
     private const uint MOUSEEVENTF_MOVE = 0x0001;
+    private const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
+    private const uint MOUSEEVENTF_LEFTUP = 0x0004;
     private const uint MOUSEEVENTF_RIGHTDOWN = 0x0008;
     private const uint MOUSEEVENTF_RIGHTUP = 0x0010;
     private const uint KEYEVENTF_KEYUP = 0x0002;

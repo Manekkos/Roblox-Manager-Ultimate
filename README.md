@@ -16,7 +16,7 @@ Gestor de escritorio para Windows 10/11 (x64) que detecta las instancias de Robl
 | `src/RobloxManager.Core` | Win32/Job Objects, detección de procesos, límites, GPU (PDH + DXGI + NVML), FPS (ETW), API pública de Roblox, DPAPI |
 | `src/RobloxManager.Data` | SQLite (Microsoft.Data.Sqlite), migraciones y repositorios |
 | `src/RobloxManager.App` | Interfaz WPF con MVVM (CommunityToolkit.Mvvm) y tema oscuro |
-| `tests/RobloxManager.Tests` | 114 pruebas automatizadas (xUnit) |
+| `tests/RobloxManager.Tests` | 117 pruebas automatizadas (xUnit) |
 | `tests/RobloxManager.TestHost` | Proceso auxiliar inofensivo sobre el que se prueban los límites |
 | `installer/RobloxManagerUltimate.iss` | Script de Inno Setup 6 |
 | `build.ps1` | Compila, prueba, publica y empaqueta |
@@ -156,7 +156,7 @@ Toda la interfaz está en español e inglés. El instalador pregunta el idioma y
 
 ### Antikick (anti-AFK)
 - Un solo interruptor en la barra lateral activa el antikick para todas las cuentas abiertas; se queda guardado al cerrar la app.
-- Cada 2 minutos (configurable en **Ajustes → Antikick**: de 1 a 15 minutos) hace una ronda: pone delante cada ventana de Roblox **en el orden de la página Cuentas** (las cuentas de una misma persona por hora de inicio y las ventanas sin cuenta al final), le da **un clic derecho en el centro** (gira la cámara un instante) o **la tecla Espacio** (salta), y vuelve a dejar la ventana activa, el ratón y las ventanas minimizadas como estaban.
+- Cada 2 minutos (configurable en **Ajustes → Antikick**: de 1 a 15 minutos) hace una ronda: pone delante cada ventana de Roblox **en el orden de la página Cuentas** (las cuentas de una misma persona por hora de inicio y las ventanas sin cuenta al final), le da **un clic derecho en el centro** (gira la cámara un instante), **la tecla Espacio** (salta) o **varios clics izquierdos en el centro** (de 1 a 10 por ventana, 3 por defecto; si en el centro hay un botón del juego, lo pulsa), y vuelve a dejar la ventana activa, el ratón y las ventanas minimizadas como estaban.
 - Usa `SendInput`, el mismo camino que un ratón o teclado físico; Roblox solo cuenta la entrada que llega a su ventana cuando está delante. No inyecta nada en Roblox.
 - Si estás escribiendo o moviendo el ratón, espera a que pares un momento (hasta 45 s) antes de tocar cada ventana, para no robarte pulsaciones. Nunca envía el clic si no consigue poner delante la ventana correcta.
 - No conviene usar a la vez otro autoclicker (por ejemplo TinyTask) sobre las mismas ventanas.
@@ -181,7 +181,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - Se registran las excepciones no controladas, y al salir (incluso tras un error fatal) se liberan Jobs, PDH y la sesión ETW.
 - Los registros diarios están en `logs\` y no contienen secretos.
 
-## Pruebas (114, verificadas el 05/12/2026)
+## Pruebas (117, verificadas el 05/12/2026)
 - **Detección:** identidad estable, altas y bajas, procesos protegidos y PID reutilizados.
 - **RAM en uso (estilo RobloxMultiHub):** el tope mantiene la RAM bajo el límite sin administrador mientras el proceso sigue reservando memoria; el modo ligero cambia la prioridad según el foco; el optimizador encuentra el mínimo de un «juego» que usa 300 MB y deja el proceso como estaba; la migración 5 corrige límites peligrosos.
 - **RAM:** el límite estricto bloquea las asignaciones de verdad, se puede modificar y quitar, el límite del Job funciona, se pide confirmación por debajo del uso actual, «solo avisar» no impone nada y el Working Set se reporta como no estricto.
@@ -194,7 +194,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - **App Account y registros:** cifrado (contraseña correcta, incorrecta, datos o nombre manipulados), traspaso de ajustes y perfiles a una instalación vacía sin cuentas de Roblox, sustitución conservando los ids, detección de desconexiones frente a teletransportes, lectura incremental con líneas a medias y asociación de registros por hora de inicio. Además se comprobó de punta a punta (crear, reinstalar, iniciar sesión, sincronizar entre dos PC, cerrar sesión) y sobre los registros reales.
 - **Playtime y Discord:** acumulación por cuenta y día con ventana de 2 semanas, cálculo a partir del historial (migración 7), formato de trama del IPC de Discord y JSON de la actividad (límites, solo botones https). También se probó contra el Discord real: reconoce la tubería y el saludo, y rechaza un ID ficticio.
 - **Idioma:** todos los textos de la interfaz tienen traducción al inglés con los mismos marcadores, no sobra ninguna traducción y el cambio de idioma cambia textos y formato de números. Los nombres en inglés de páginas y perfiles se muestran en español y los perfiles se guardan con su nombre original.
-- **Antikick:** orden de las ventanas según la página Cuentas (varias ventanas por cuenta, cuentas borradas y ventanas sin cuenta), frecuencia limitada por debajo de los 20 minutos de Roblox y valores por defecto. Además se comprobó con dos ventanas reales (una minimizada): cada una recibió su clic derecho o su Espacio, la minimizada volvió a minimizarse y la ventana activa y el ratón quedaron como estaban. No se ha probado todavía con Roblox abierto.
+- **Antikick:** orden de las ventanas según la página Cuentas (varias ventanas por cuenta, cuentas borradas y ventanas sin cuenta), frecuencia limitada por debajo de los 20 minutos de Roblox, número de clics izquierdos entre 1 y 10 y valores por defecto. Además se comprobó con dos ventanas reales (una minimizada): cada una recibió su clic derecho, su Espacio o sus 4 clics izquierdos exactos, la minimizada volvió a minimizarse y la ventana activa y el ratón quedaron como estaban. No se ha probado todavía con Roblox abierto.
 - **Actualizaciones:** lectura de etiquetas de versión, solo se aceptan Releases publicadas con un instalador de este repositorio (se rechazan borradores, pre-release, otros dominios u otros repositorios), notas separadas por idioma, argumentos del instalador según el tipo de instalación y descarga verificada (tamaño, SHA-256 y que sea un ejecutable) contra un servidor simulado. Además se probó de punta a punta contra GitHub: una copia marcada como 1.4.6 encontró la 1.4.7 publicada, mostró las preguntas y las novedades, descargó el instalador (SHA-256 verificado), cerró la app e instaló la 1.4.7.
 
 Los límites destructivos solo se prueban sobre `RobloxManager.TestHost.exe`, nunca sobre procesos de terceros ni del sistema.

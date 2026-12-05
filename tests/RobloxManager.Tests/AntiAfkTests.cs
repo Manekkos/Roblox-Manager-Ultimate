@@ -35,6 +35,13 @@ public sealed class AntiAfkTests
     }
 
     [Theory]
+    [InlineData(0, 1)]
+    [InlineData(3, 3)]
+    [InlineData(50, 10)]
+    public void LeftClicks_AreBetweenOneAndTen(int clicks, int expected) =>
+        Assert.Equal(expected, AntiAfkInput.ClampClicks(clicks));
+
+    [Theory]
     [InlineData(5, 30)]
     [InlineData(120, 120)]
     [InlineData(5000, 1080)] // never longer than Roblox's 20-minute idle kick
@@ -48,5 +55,6 @@ public sealed class AntiAfkTests
         Assert.False(s.AntiAfkEnabled);
         Assert.Equal(120, s.AntiAfkIntervalSeconds);
         Assert.Equal(AntiAfkAction.RightClick, s.AntiAfkAction);
+        Assert.Equal(3, s.AntiAfkClickCount);
     }
 }

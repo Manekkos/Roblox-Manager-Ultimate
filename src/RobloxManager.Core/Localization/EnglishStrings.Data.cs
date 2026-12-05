@@ -844,5 +844,10 @@ internal static partial class EnglishStrings
         m["Hacer una ronda ahora"] = "Run a round now";
         m["Frecuencia"] = "Frequency";
         m["Qué pulsa"] = "What it presses";
+        m["Varios clics izquierdos en el centro"] = "Several left clicks in the middle";
+        m["{0} clic por ventana"] = "{0} click per window";
+        m["{0} clics por ventana"] = "{0} clicks per window";
+        m["Clics por ventana"] = "Clicks per window";
+        m["Hace clic en el centro de cada ventana: si allí hay un botón del juego, lo pulsará."] = "It clicks the middle of each window: if there is a game button there, it will press it.";
     }
 }

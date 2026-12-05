@@ -188,6 +188,9 @@ public sealed class AppSettings
 
     public RobloxManager.Core.Processes.AntiAfkAction AntiAfkAction { get; set; } = RobloxManager.Core.Processes.AntiAfkAction.RightClick;
 
+    /// <summary>Left clicks per window when the anti-AFK uses left clicks.</summary>
+    public int AntiAfkClickCount { get; set; } = RobloxManager.Core.Processes.AntiAfkInput.DefaultClicks;
+
     public IReadOnlyList<string> GetTargetProcessNames() =>
         TargetProcessNames.Split(new[] { ';', ',', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(n => n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? n : n + ".exe")

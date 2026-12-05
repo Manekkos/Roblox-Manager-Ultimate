@@ -52,6 +52,7 @@ public sealed partial class AntiAfkViewModel : ObservableObject
     {
         new AntiAfkActionOption(AntiAfkAction.RightClick, L.T("Clic derecho en el centro (gira la cámara un instante)")),
         new AntiAfkActionOption(AntiAfkAction.Space, L.T("Tecla Espacio (el personaje salta una vez)")),
+        new AntiAfkActionOption(AntiAfkAction.LeftClicks, L.T("Varios clics izquierdos en el centro")),
     };
 
     [ObservableProperty] private string _statusText;
@@ -116,6 +117,31 @@ public sealed partial class AntiAfkViewModel : ObservableObject
             }
 
             _store.Settings.AntiAfkAction = value.Action;
+            _settings.Save(_store.Settings);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(UsesLeftClicks));
+        }
+    }
+
+    /// <summary>Show the "clicks per window" choice only for the left-click mode.</summary>
+    public bool UsesLeftClicks => _store.Settings.AntiAfkAction == AntiAfkAction.LeftClicks;
+
+    /// <summary>Left clicks per window offered in Settings.</summary>
+    public IReadOnlyList<AntiAfkClickOption> ClickCounts { get; } = Enumerable.Range(1, AntiAfkInput.MaxClicks)
+        .Select(n => new AntiAfkClickOption(n, L.Plural(n, "{0} clic por ventana", "{0} clics por ventana")))
+        .ToList();
+
+    public AntiAfkClickOption? SelectedClickCount
+    {
+        get => ClickCounts.FirstOrDefault(c => c.Count == _store.Settings.AntiAfkClickCount) ?? ClickCounts[AntiAfkInput.DefaultClicks - 1];
+        set
+        {
+            if (value is null || value.Count == _store.Settings.AntiAfkClickCount)
+            {
+                return;
+            }
+
+            _store.Settings.AntiAfkClickCount = value.Count;
             _settings.Save(_store.Settings);
             OnPropertyChanged();
         }
@@ -211,6 +237,7 @@ public sealed partial class AntiAfkViewModel : ObservableObject
 
         _roundRunning = true;
         var action = _store.Settings.AntiAfkAction;
+        int clicks = _store.Settings.AntiAfkClickCount;
         int done = 0;
         uint ownInputTick = 0;
         try
@@ -228,7 +255,7 @@ public sealed partial class AntiAfkViewModel : ObservableObject
                     await Task.Delay(250, ct);
                 }
 
-                bool ok = await Task.Run(() => AntiAfkInput.Nudge(window, action), ct);
+                bool ok = await Task.Run(() => AntiAfkInput.Nudge(window, action, clicks), ct);
                 ownInputTick = AntiAfkInput.LastInputTick();
                 if (ok)
                 {
@@ -293,3 +320,5 @@ public sealed partial class AntiAfkViewModel : ObservableObject
 public sealed record AntiAfkIntervalOption(int Seconds, string Name);
 
 public sealed record AntiAfkActionOption(AntiAfkAction Action, string Name);
+
+public sealed record AntiAfkClickOption(int Count, string Name);
