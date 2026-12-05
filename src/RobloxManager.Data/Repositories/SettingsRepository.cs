@@ -70,6 +70,7 @@ public sealed class SettingsRepository(AppDatabase db)
         s.HistoryIntervalSeconds = Math.Clamp(s.HistoryIntervalSeconds, 2, 3600);
         s.HistoryRetentionDays = Math.Clamp(s.HistoryRetentionDays, 1, 365);
         s.MemoryWarningPercent = Math.Clamp(s.MemoryWarningPercent, 50, 100);
+        s.AntiAfkIntervalSeconds = RobloxManager.Core.Processes.AntiAfkPlanner.ClampInterval(s.AntiAfkIntervalSeconds);
         if (string.IsNullOrWhiteSpace(s.TargetProcessNames))
         {
             s.TargetProcessNames = AppSettings.DefaultTargetProcess;

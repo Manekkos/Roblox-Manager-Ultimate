@@ -823,5 +823,26 @@ internal static partial class EnglishStrings
         m["La descarga se cortó antes de terminar. Vuelve a intentarlo."] = "The download stopped before finishing. Try again.";
         m["El archivo descargado no es un instalador válido."] = "The downloaded file is not a valid installer.";
         m["No se pudo descargar la actualización: {0}"] = "The update could not be downloaded: {0}";
+
+        // Anti-AFK
+        m["Cada pocos minutos pulsa cada ventana de Roblox, en el orden de Cuentas, para que Roblox no te expulse por inactividad. Se configura en Ajustes."] = "Every few minutes it clicks each Roblox window, in the Accounts order, so Roblox doesn't kick you for being idle. Set it up in Settings.";
+        m["Antikick"] = "Anti-AFK";
+        m["Desactivado"] = "Off";
+        m["Clic derecho en el centro (gira la cámara un instante)"] = "Right click in the middle (turns the camera for an instant)";
+        m["Tecla Espacio (el personaje salta una vez)"] = "Space key (the character jumps once)";
+        m["Última ronda {0:HH:mm}: no hay ventanas de Roblox abiertas."] = "Last round {0:HH:mm}: no Roblox windows open.";
+        m["Pulsando {0} ({1} de {2})…"] = "Clicking {0} ({1} of {2})…";
+        m["Última ronda {0:HH:mm}: {1} de {2} ventanas."] = "Last round {0:HH:mm}: {1} of {2} windows.";
+        m["Próxima ronda en {0}:{1:00} · {2}"] = "Next round in {0}:{1:00} · {2}";
+        m["Cada {0} minuto"] = "Every {0} minute";
+        m["Cada {0} minutos"] = "Every {0} minutes";
+        m["{0} ventana"] = "{0} window";
+        m["{0} ventanas"] = "{0} windows";
+        m["Antikick (anti-AFK)"] = "Anti-AFK";
+        m["Mantener activas todas las cuentas abiertas"] = "Keep every open account active";
+        m["Roblox desconecta a los 20 minutos sin tocar la ventana. Cada ronda pone delante cada ventana de Roblox, en el orden de la página Cuentas, le da un clic o una tecla y vuelve a dejar todo como estaba (ventana activa, ratón y ventanas minimizadas). Si estás escribiendo o moviendo el ratón, espera a que pares un momento. No uses a la vez otro autoclicker sobre las mismas ventanas."] = "Roblox disconnects after 20 minutes without touching the window. Each round brings every Roblox window to the front, in the order of the Accounts page, gives it one click or key press and puts everything back as it was (active window, mouse and minimized windows). If you are typing or moving the mouse, it waits until you pause for a moment. Don't use another autoclicker on the same windows at the same time.";
+        m["Hacer una ronda ahora"] = "Run a round now";
+        m["Frecuencia"] = "Frequency";
+        m["Qué pulsa"] = "What it presses";
     }
 }

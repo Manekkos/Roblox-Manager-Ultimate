@@ -42,9 +42,10 @@ public sealed partial class MainViewModel : ObservableObject
         MainNavigation navigation, ToastService toasts, AppStore store,
         DashboardViewModel dashboard, AccountsViewModel accounts, InstancesViewModel instances,
         ResourceManagerViewModel resources, ProfilesViewModel profiles, SettingsViewModel settings, AppAccountViewModel appAccount, PlaytimeViewModel playtime,
-        UpdateViewModel updates)
+        UpdateViewModel updates, AntiAfkViewModel antiAfk)
     {
         Updates = updates;
+        AntiAfk = antiAfk;
         Navigation = navigation;
         Toasts = toasts;
         Store = store;
@@ -92,6 +93,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>New-version notice in the sidebar.</summary>
     public UpdateViewModel Updates { get; }
+
+    /// <summary>Anti-AFK switch in the sidebar.</summary>
+    public AntiAfkViewModel AntiAfk { get; }
 
     public string VersionText => $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
 

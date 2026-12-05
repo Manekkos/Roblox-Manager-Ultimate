@@ -180,6 +180,14 @@ public sealed class AppSettings
     /// <summary>Version the user rejected: it is not offered again when the app opens (Settings can still install it).</summary>
     public string SkippedUpdateVersion { get; set; } = string.Empty;
 
+    /// <summary>Anti-AFK: every few minutes each Roblox window gets one click/key press, in the Accounts page order.</summary>
+    public bool AntiAfkEnabled { get; set; }
+
+    /// <summary>Pause between anti-AFK rounds (Roblox disconnects after 20 minutes without input).</summary>
+    public int AntiAfkIntervalSeconds { get; set; } = 120;
+
+    public RobloxManager.Core.Processes.AntiAfkAction AntiAfkAction { get; set; } = RobloxManager.Core.Processes.AntiAfkAction.RightClick;
+
     public IReadOnlyList<string> GetTargetProcessNames() =>
         TargetProcessNames.Split(new[] { ';', ',', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(n => n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? n : n + ".exe")

@@ -165,6 +165,7 @@ public partial class App : Application
         services.AddSingleton<AppAccountViewModel>();
         services.AddSingleton<PlaytimeViewModel>();
         services.AddSingleton<UpdateViewModel>();
+        services.AddSingleton<AntiAfkViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
 
@@ -212,6 +213,7 @@ public partial class App : Application
         sp.GetRequiredService<PlaytimeTracker>().Start();
         sp.GetRequiredService<DiscordPresenceService>().Start();
         sp.GetRequiredService<UpdateViewModel>().Start();
+        sp.GetRequiredService<AntiAfkViewModel>().Start();
 
         if (store.Settings.MultiInstanceEnabled && sp.GetRequiredService<MultiInstanceGuard>().State == MultiInstanceState.BlockedByRunningRoblox)
         {
@@ -281,6 +283,7 @@ public partial class App : Application
         _shutdownDone = true;
         try
         {
+            _services.GetService<AntiAfkViewModel>()?.Stop(); // no clicks while closing
             _services.GetService<InstanceService>()?.Shutdown();
         }
         catch (Exception ex)

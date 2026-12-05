@@ -32,6 +32,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <StackPanel Orientation="Horizontal" Margin="6,0,0,26">
@@ -79,8 +80,26 @@
                                  IsChecked="{Binding Navigation.Current, Mode=OneWay, Converter={StaticResource EqualsToBool}, ConverterParameter=AppAccount}" />
                 </StackPanel>
 
+                <StackPanel Grid.Row="2" VerticalAlignment="Bottom">
+                <!-- Anti-AFK: one switch for every account -->
+                <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12"
+                        Padding="12,10" Margin="0,0,0,10"
+                        ToolTip="{l:Tr 'Cada pocos minutos pulsa cada ventana de Roblox, en el orden de Cuentas, para que Roblox no te expulse por inactividad. Se configura en Ajustes.'}">
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AntiAfk.IsEnabled}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Antikick" />
+                        <TextBlock DockPanel.Dock="Left" Text="&#xE916;" Style="{StaticResource IconText}" FontSize="15" VerticalAlignment="Center"
+                                   Foreground="{Binding AntiAfk.IsEnabled, Converter={StaticResource OkToBrush}}" />
+                        <StackPanel Margin="10,0,8,0">
+                            <TextBlock Text="{l:Tr 'Antikick'}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                            <TextBlock Text="{Binding AntiAfk.StatusText}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
                 <!-- New version published on GitHub -->
-                <Button Grid.Row="1" VerticalAlignment="Bottom" Margin="0,0,0,10" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                <Button Margin="0,0,0,10" Cursor="Hand" FocusVisualStyle="{x:Null}"
                         Command="{Binding Updates.ShowUpdateCommand}" Visibility="{Binding Updates.UpdateAvailable, Converter={StaticResource BoolToVis}}"
                         ToolTip="{l:Tr 'Ver las novedades y actualizar'}">
                     <Button.Template>
@@ -104,8 +123,9 @@
                         </StackPanel>
                     </DockPanel>
                 </Button>
+                </StackPanel>
 
-                <Button Grid.Row="2" Command="{Binding NavigateCommand}" CommandParameter="AppAccount" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                <Button Grid.Row="3" Command="{Binding NavigateCommand}" CommandParameter="AppAccount" Cursor="Hand" FocusVisualStyle="{x:Null}"
                         ToolTip="{l:Tr 'Tu perfil de la app: sincroniza ajustes y perfiles entre instalaciones'}">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
