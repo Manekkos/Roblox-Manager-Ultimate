@@ -7,7 +7,9 @@ public sealed class AppPaths
 {
     public AppPaths(string? root = null)
     {
-        Root = root ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RobloxManagerUltimate");
+        // RMU_DATA_DIR: developer option to run against a separate data folder (tests without touching real data).
+        Root = root ?? (Environment.GetEnvironmentVariable("RMU_DATA_DIR") is { Length: > 0 } dev ? dev
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RobloxManagerUltimate"));
         Directory.CreateDirectory(Root);
         Directory.CreateDirectory(LogsDirectory);
         Directory.CreateDirectory(AvatarsDirectory);

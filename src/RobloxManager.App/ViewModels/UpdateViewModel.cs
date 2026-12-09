@@ -240,7 +240,7 @@ public sealed partial class UpdateViewModel : ObservableObject
                     return;
                 }
 
-                Application.Current.Shutdown(0); // frees the app's files; the installer reopens the new version
+                App.Exit(); // frees the app's files; the installer reopens the new version
                 break;
         }
     }

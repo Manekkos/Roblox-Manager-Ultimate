@@ -197,6 +197,9 @@ public sealed class AppSettings
     /// <summary>Tell the user when an account's instance disconnects, freezes or closes by itself.</summary>
     public bool DisconnectAlertsEnabled { get; set; } = true;
 
+    /// <summary>Closing (X) or minimizing the window leaves the app running in the system tray (anti-AFK and alerts keep working).</summary>
+    public bool KeepInTray { get; set; }
+
     public bool DisconnectAlertSound { get; set; } = true;
 
     /// <summary>Optional Discord webhook (https://discord.com/api/webhooks/…) that also receives the alerts. Empty = none.</summary>

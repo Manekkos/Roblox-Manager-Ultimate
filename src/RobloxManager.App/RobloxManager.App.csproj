@@ -3,12 +3,19 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <!-- Only for the system-tray icon (NotifyIcon); WinForms namespaces are not imported globally. -->
+    <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>RobloxManager.App</RootNamespace>
     <AssemblyName>RobloxManagerUltimate</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyTitle>Roblox Manager Ultimate</AssemblyTitle>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />

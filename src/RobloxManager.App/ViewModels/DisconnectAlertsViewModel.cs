@@ -45,6 +45,7 @@ public sealed partial class DisconnectAlertsViewModel : ObservableObject
     private readonly AppStore _store;
     private readonly SettingsRepository _settings;
     private readonly ToastService _toasts;
+    private readonly TrayService _tray;
     private readonly Dispatcher _dispatcher;
     private readonly ILogger<DisconnectAlertsViewModel> _logger;
     private readonly DisconnectWatcher _watcher = new();
@@ -54,8 +55,9 @@ public sealed partial class DisconnectAlertsViewModel : ObservableObject
     private DateTime _lastSound = DateTime.MinValue;
 
     public DisconnectAlertsViewModel(MonitoringService monitor, InstanceService instances, AccountLauncher launcher, AppStore store,
-        SettingsRepository settings, ToastService toasts, Dispatcher dispatcher, ILogger<DisconnectAlertsViewModel> logger)
+        SettingsRepository settings, ToastService toasts, TrayService tray, Dispatcher dispatcher, ILogger<DisconnectAlertsViewModel> logger)
     {
+        _tray = tray;
         _monitor = monitor;
         _instances = instances;
         _launcher = launcher;
@@ -323,6 +325,7 @@ public sealed partial class DisconnectAlertsViewModel : ObservableObject
         }
 
         FlashTaskbar();
+        _tray.Notify($"{name} {what}", detail.Length > 0 ? detail.Trim(' ', '(', ')') : L.T("Haz clic para abrir Roblox Manager."), warning: true);
 
         if (HasWebhook)
         {

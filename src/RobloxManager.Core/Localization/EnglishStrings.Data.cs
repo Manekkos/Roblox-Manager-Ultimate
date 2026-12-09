@@ -640,6 +640,19 @@ internal static partial class EnglishStrings
         m["Sin conexión."] = "Not connected.";
         m["Trama de Discord no válida."] = "Invalid Discord frame.";
         m["Discord no respondió a tiempo."] = "Discord did not respond in time.";
+
+        // ---- 1.5.1: system tray ----
+        m["Abrir Roblox Manager"] = "Open Roblox Manager";
+        m["Salir"] = "Exit";
+        m["Sigue abierta en la bandeja"] = "Still running in the tray";
+        m["Roblox Manager sigue funcionando (antikick y avisos incluidos). Haz clic en su icono para abrirla o clic derecho → Salir para cerrarla."] = "Roblox Manager keeps running (anti-AFK and alerts included). Click its icon to open it, or right-click → Exit to close it.";
+        m["Antikick activado"] = "Anti-AFK on";
+        m["Antikick desactivado"] = "Anti-AFK off";
+        m["{0} ventana de Roblox"] = "{0} Roblox window";
+        m["{0} ventanas de Roblox"] = "{0} Roblox windows";
+        m["Haz clic para abrir Roblox Manager."] = "Click to open Roblox Manager.";
+        m["Al cerrar o minimizar, seguir en la bandeja del sistema"] = "When closed or minimized, stay in the system tray";
+        m["La X y el botón de minimizar la dejan junto al reloj y el antikick y los avisos siguen funcionando. Para cerrarla del todo: clic derecho en su icono → Salir."] = "The X and the minimize button leave it next to the clock, and the anti-AFK and alerts keep working. To close it completely: right-click its icon → Exit.";
         m["Medición de FPS desactivada."] = "FPS measurement disabled.";
         m["La medición de FPS usa ETW (como PresentMon) y requiere ejecutar la aplicación como administrador."] = "FPS measurement uses ETW (like PresentMon) and requires running the app as administrator.";
         m["Iniciando sesión ETW…"] = "Starting ETW session…";

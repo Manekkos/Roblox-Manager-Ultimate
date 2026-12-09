@@ -22,6 +22,8 @@ namespace RobloxManager.App;
 public partial class App : Application
 {
     private const string SingleInstanceMutexName = @"Local\RobloxManagerUltimate.SingleInstance";
+    private const string ShowWindowEventName = @"Local\RobloxManagerUltimate.ShowWindow";
+    private EventWaitHandle? _showWindowEvent;
 
     private Mutex? _singleInstance;
     private ServiceProvider? _services;
@@ -34,6 +36,17 @@ public partial class App : Application
     public const string RestartArgument = "--restart";
 
     private bool _startMinimized;
+
+    /// <summary>True once the app is really closing (tray "Salir", update, restart, Windows sign-out): the window may close
+    /// instead of going to the tray.</summary>
+    public static bool ExitRequested { get; private set; }
+
+    /// <summary>Closes the app for real (also when "keep in the tray" is on).</summary>
+    public static void Exit(int exitCode = 0)
+    {
+        ExitRequested = true;
+        Current.Shutdown(exitCode);
+    }
 
     public App()
     {
@@ -53,7 +66,7 @@ public partial class App : Application
         }
 
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, RestartArgument) { UseShellExecute = false })?.Dispose();
-        Current.Shutdown(0);
+        Exit();
     }
 
     protected override void OnStartup(StartupEventArgs e)
@@ -178,6 +191,7 @@ public partial class App : Application
         services.AddSingleton<AntiAfkViewModel>();
         services.AddSingleton<RobloxWindowsViewModel>();
         services.AddSingleton<DisconnectAlertsViewModel>();
+        services.AddSingleton<TrayService>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
 
@@ -225,6 +239,12 @@ public partial class App : Application
         }
 
         window.Show();
+        sp.GetRequiredService<TrayService>().Start();
+        ListenForShowRequests();
+        if (_startMinimized && store.Settings.KeepInTray)
+        {
+            window.Hide(); // straight to the tray
+        }
 
         sp.GetRequiredService<InstanceService>().Start();
         sp.GetRequiredService<PlaytimeTracker>().Start();
@@ -266,6 +286,7 @@ public partial class App : Application
 
     private void RegisterExceptionHandlers()
     {
+        SessionEnding += (_, _) => ExitRequested = true; // never hold up a Windows sign-out or shutdown
         DispatcherUnhandledException += (_, args) =>
         {
             _logger?.LogError(args.Exception, "Excepción no controlada en la interfaz");
@@ -294,6 +315,23 @@ public partial class App : Application
     /// <summary>Opening the app again while it is already running brings the open window to the front instead of an error.</summary>
     private static bool ActivateRunningCopy()
     {
+        // The running copy waits on this event and shows its window (also when it is hidden in the tray).
+        try
+        {
+            if (EventWaitHandle.TryOpenExisting(ShowWindowEventName, out var show))
+            {
+                using (show)
+                {
+                    AllowSetForegroundWindow(-1); // we were just opened by the user: let the other copy come to the front
+                    show.Set();
+                    return true;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or WaitHandleCannotBeOpenedException)
+        {
+        }
+
         try
         {
             using var current = System.Diagnostics.Process.GetCurrentProcess();
@@ -315,6 +353,38 @@ public partial class App : Application
         return false;
     }
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int processId);
+
+    /// <summary>Another copy of the app was opened: bring this one's window to the front (from the tray if hidden).</summary>
+    private void ListenForShowRequests()
+    {
+        try
+        {
+            _showWindowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindowEventName);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or WaitHandleCannotBeOpenedException or System.IO.IOException)
+        {
+            return;
+        }
+
+        var listener = new Thread(() =>
+        {
+            try
+            {
+                while (_showWindowEvent.WaitOne())
+                {
+                    Dispatcher.BeginInvoke(TrayService.ShowMainWindow);
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        })
+        { IsBackground = true, Name = "ShowWindowRequests" };
+        listener.Start();
+    }
+
     /// <summary>Releases native resources (Job handles, PDH, ETW session) exactly once, even on fatal errors.</summary>
     private void SafeShutdown()
     {
@@ -328,6 +398,7 @@ public partial class App : Application
         {
             _services.GetService<AntiAfkViewModel>()?.Stop(); // no clicks while closing
             _services.GetService<RobloxWindowsViewModel>()?.RestoreTitles();
+            _services.GetService<TrayService>()?.Dispose();
             _services.GetService<InstanceService>()?.Shutdown();
         }
         catch (Exception ex)

@@ -61,6 +61,23 @@ public sealed partial class RobloxWindowsViewModel : ObservableObject
         }
     }
 
+    /// <summary>"Al cerrar o minimizar, seguir en la bandeja" (saved immediately).</summary>
+    public bool KeepInTray
+    {
+        get => _store.Settings.KeepInTray;
+        set
+        {
+            if (value == _store.Settings.KeepInTray)
+            {
+                return;
+            }
+
+            _store.Settings.KeepInTray = value;
+            _settings.Save(_store.Settings);
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Open Roblox windows, in the Accounts page order (same order as the anti-AFK).</summary>
     private List<InstanceItemViewModel> OrderedWithWindow() =>
         AntiAfkPlanner.Order(_store.Accounts.Select(a => a.Id).ToList(), _store.Instances.ToList(),

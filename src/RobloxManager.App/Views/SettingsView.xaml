@@ -200,6 +200,14 @@
                             </StackPanel>
                         </DockPanel>
                         <DockPanel Margin="0,12,0,0">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Windows.KeepInTray}" VerticalAlignment="Center" />
+                            <StackPanel>
+                                <TextBlock Text="{l:Tr 'Al cerrar o minimizar, seguir en la bandeja del sistema'}" />
+                                <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap"
+                                           Text="{l:Tr 'La X y el botón de minimizar la dejan junto al reloj y el antikick y los avisos siguen funcionando. Para cerrarla del todo: clic derecho en su icono → Salir.'}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,12,0,0">
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding StartWithWindows}" VerticalAlignment="Center" />
                             <StackPanel>
                                 <TextBlock Text="{l:Tr 'Abrir la app al iniciar Windows'}" />

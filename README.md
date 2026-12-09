@@ -141,10 +141,16 @@ Es la idea del «cap probe» de RobloxMultiHub (bajar el tope mientras se vigila
 - **Nombre de la cuenta en cada ventana** (Ajustes, desactivado por defecto): cada ventana pasa a llamarse «Roblox · cuenta» en la barra de tareas y en Alt+Tab (`WM_SETTEXT`). Al desactivarlo o cerrar la app vuelven a llamarse «Roblox».
 - **Cerrar todas** (Instancias): pide confirmación y cierra cada ventana como si pulsaras la X.
 
+### Icono en la bandeja del sistema
+- Mientras la app está abierta tiene un icono junto al reloj. Clic: abre la ventana. Clic derecho: **Abrir Roblox Manager**, **Antikick** (activar/desactivar), **Organizar ventanas** y **Salir**. Al pasar el ratón muestra cuántas ventanas de Roblox hay y si el antikick está activo.
+- **Ajustes → Ventanas e inicio → Al cerrar o minimizar, seguir en la bandeja del sistema** (desactivado por defecto): la X y el botón de minimizar ocultan la ventana en lugar de cerrar la app, así el antikick y los avisos siguen funcionando aunque cierres la ventana sin querer. Para cerrarla del todo: clic derecho en el icono → Salir. Al actualizar, reiniciar o cerrar sesión en Windows la app se cierra normalmente.
+- Si además está activado «Abrir con Windows», la app arranca directamente en la bandeja.
+- Los **avisos de desconexión** también salen como notificación de Windows cuando la ventana no está delante (oculta, minimizada o detrás de otra).
+- Si abres la app cuando ya está abierta (aunque esté oculta en la bandeja), se trae al frente la ventana que ya estaba.
+
 ### Abrir con Windows
 - **Ajustes → Ventanas e inicio → Abrir la app al iniciar Windows**: crea el valor `RobloxManagerUltimate` en `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (solo tu usuario, sin administrador; aparece en «Aplicaciones de inicio» de Windows). La app se abre minimizada en la barra de tareas, con el antikick y las varias cuentas como los dejaste.
 - No se sincroniza con el App Account (es de cada PC). El desinstalador borra ese valor.
-- Si abres la app cuando ya está abierta, se trae al frente la ventana que ya estaba en lugar de mostrar un aviso.
 
 ### Playtime (horas jugadas)
 - Cuenta el tiempo de cada cuenta **mientras su instancia está dentro de un juego** (con ventana) y la app está abierta. Las instancias que solo están en la bandeja no cuentan, y cada cuenta se cuenta una vez aunque tenga varias instancias.
@@ -214,6 +220,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - **Playtime y Discord:** acumulación por cuenta y día con ventana de 2 semanas, cálculo a partir del historial (migración 7), formato de trama del IPC de Discord y JSON de la actividad (límites, solo botones https). También se probó contra el Discord real: reconoce la tubería y el saludo, y rechaza un ID ficticio.
 - **Idioma:** todos los textos de la interfaz tienen traducción al inglés con los mismos marcadores, no sobra ninguna traducción y el cambio de idioma cambia textos y formato de números. Los nombres en inglés de páginas y perfiles se muestran en español y los perfiles se guardan con su nombre original.
 - **Antikick:** orden de las ventanas según la página Cuentas (varias ventanas por cuenta, cuentas borradas y ventanas sin cuenta), frecuencia limitada por debajo de los 20 minutos de Roblox, número de clics izquierdos entre 1 y 10 y valores por defecto. Además se comprobó con dos ventanas reales (una minimizada): cada una recibió su clic derecho, su Espacio o sus 4 clics izquierdos exactos, la minimizada volvió a minimizarse y la ventana activa y el ratón quedaron como estaban. No se ha probado todavía con Roblox abierto.
+- **Bandeja del sistema (app real, con una carpeta de datos de prueba):** sin la opción, la X cierra la app; con la opción, la X y minimizar ocultan la ventana y la app sigue en marcha; al abrir la app otra vez, la ventana oculta vuelve al frente y la segunda copia se cierra sola.
 - **Avisos de desconexión:** con líneas reales del registro de Roblox, un cambio de servidor no avisa, una desconexión real avisa una sola vez y solo pasados los 45 s, y una nueva caída tras volver a entrar avisa otra vez; una ventana congelada avisa a los 2 minutos, una vez por congelación; un cierre solo avisa si tenía ventana de juego, no lo pidió el usuario (Type 35) ni la app, y no era un Roblox de la bandeja. Webhook: solo direcciones oficiales de Discord (se rechazan http, otros dominios, otros puertos y rutas), mensaje JSON de máximo 2000 caracteres sin menciones, y los errores no incluyen la URL (contra un servidor simulado). No se ha probado todavía con una desconexión real de Roblox ni con un webhook real.
 - **Orden y ventanas:** las cuentas nuevas van al final, el orden guardado se mantiene al editar una cuenta, la migración 9 numera las cuentas existentes por nombre en orden natural (Alt 1, 2, 10) y apaga la antigua auto-reconexión, un orden manual no se vuelve a tocar y «Ordenar por nombre» lo restablece; la cuadrícula elige 4×3 para 12 ventanas en Full HD, cubre la pantalla sin huecos ni solapes y respeta monitores que no empiezan en 0,0. Además se comprobó con 4 ventanas reales (una minimizada y otra maximizada): quedaron exactamente en su celda, sin cambiar la ventana activa, y el título cambió a «Roblox · Main» y volvió a «Roblox». No se ha probado todavía con ventanas de Roblox.
 - **Actualizaciones:** lectura de etiquetas de versión, solo se aceptan Releases publicadas con un instalador de este repositorio (se rechazan borradores, pre-release, otros dominios u otros repositorios), notas separadas por idioma, argumentos del instalador según el tipo de instalación y descarga verificada (tamaño, SHA-256 y que sea un ejecutable) contra un servidor simulado. Además se probó de punta a punta contra GitHub: una copia marcada como 1.4.6 encontró la 1.4.7 publicada, mostró las preguntas y las novedades, descargó el instalador (SHA-256 verificado), cerró la app e instaló la 1.4.7.
@@ -228,6 +235,8 @@ Los límites destructivos solo se prueban sobre `RobloxManager.TestHost.exe`, nu
 - **Instalador:** se compila correctamente, pero no se ha ejecutado una instalación completa durante el desarrollo.
 
 ## Diagnóstico para desarrolladores
+Si defines `RMU_DATA_DIR=<carpeta>`, la aplicación usa esa carpeta para la base de datos y los registros en lugar de `%LOCALAPPDATA%\RobloxManagerUltimate` (para probar sin tocar los datos reales).
+
 Si defines `RMU_SNAPSHOT_DIR=<carpeta>`, la aplicación guarda una captura PNG de cada página, y de las páginas largas una por cada pantalla hacia abajo (útil para revisar la interfaz automáticamente).
 
 ## Publicar la app

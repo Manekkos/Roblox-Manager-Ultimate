@@ -95,8 +95,36 @@ public partial class MainWindow : Window
         return best;
     }
 
+    /// <summary>With "keep in the tray" on, the X hides the window instead of closing the app.</summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!App.ExitRequested && KeepsInTray())
+        {
+            e.Cancel = true;
+            GoToTray();
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
+    private static bool KeepsInTray() =>
+        App.Services.GetService(typeof(Services.AppStore)) is Services.AppStore { Settings.KeepInTray: true };
+
+    private void GoToTray()
+    {
+        Hide();
+        (App.Services.GetService(typeof(Services.TrayService)) as Services.TrayService)?.WentToTray();
+    }
+
     private void UpdateMaximizedState()
     {
+        if (WindowState == WindowState.Minimized && KeepsInTray() && IsVisible)
+        {
+            GoToTray();
+            return;
+        }
+
         // With a custom chrome a maximized window overhangs the screen by the resize border.
         Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
         MaxButton.Content = WindowState == WindowState.Maximized ? "" : "";

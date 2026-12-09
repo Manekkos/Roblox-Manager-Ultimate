@@ -349,7 +349,7 @@ public sealed partial class ResourceManagerViewModel : ObservableObject
 
         if (ElevationHelper.TryRestartElevated("--elevated"))
         {
-            System.Windows.Application.Current.Shutdown();
+            App.Exit();
         }
         else
         {
