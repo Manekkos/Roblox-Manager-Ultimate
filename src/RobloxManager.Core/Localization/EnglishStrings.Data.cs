@@ -868,5 +868,36 @@ internal static partial class EnglishStrings
         m["Ordenar"] = "Sort";
         m["Las cuentas se ordenarán por su nombre (Alt 2 antes que Alt 10) y se perderá el orden que pusiste con las flechas. El antikick y «Organizar ventanas» seguirán el nuevo orden."] = "The accounts will be sorted by name (Alt 2 before Alt 10) and the order you set with the arrows will be lost. The anti-AFK and \"Arrange windows\" will follow the new order.";
         m["Ordena las cuentas por nombre (Alt 2 antes que Alt 10). Con las flechas de cada cuenta pones el orden que quieras."] = "Sorts the accounts by name (Alt 2 before Alt 10). With each account's arrows you set any order you like.";
+
+        // ---- 1.5.0: disconnection alerts ----
+        m["Pega la URL completa del webhook (https://discord.com/api/webhooks/…)."] = "Paste the full webhook URL (https://discord.com/api/webhooks/…).";
+        m["Sin webhook: los avisos solo salen en la app."] = "No webhook: alerts only show in the app.";
+        m["Webhook guardado."] = "Webhook saved.";
+        m["✅ Prueba de Roblox Manager Ultimate: aquí llegarán los avisos cuando una cuenta se desconecte."] = "✅ Roblox Manager Ultimate test: alerts will arrive here when an account disconnects.";
+        m["Mensaje de prueba enviado: míralo en tu canal de Discord."] = "Test message sent: check your Discord channel.";
+        m["Cuenta no encontrada"] = "Account not found";
+        m["Esa cuenta ya no está en el gestor."] = "That account is no longer in the manager.";
+        m["Volviendo a entrar"] = "Rejoining";
+        m["Cuenta"] = "Account";
+        m["se ha desconectado de la partida"] = "was disconnected from the game";
+        m["no responde desde hace más de 2 minutos"] = "has not responded for more than 2 minutes";
+        m["Roblox se ha cerrado solo"] = "Roblox closed by itself";
+        m["Pulsa «Volver a entrar» en Ajustes → Avisos de desconexión, o «Jugar» en Cuentas."] = "Press \"Rejoin\" in Settings → Disconnection alerts, or \"Play\" in Accounts.";
+        m["Avisos de desconexión"] = "Disconnection alerts";
+        m["Avisarme cuando una cuenta se desconecte, se congele o Roblox se cierre solo"] = "Tell me when an account disconnects, freezes or Roblox closes by itself";
+        m["Con sonido"] = "With sound";
+        m["Solo para instancias asociadas a una cuenta. Lee el registro de Roblox de cada instancia (los cambios de servidor no cuentan) y el estado de su ventana. Sale un aviso en la app, parpadea su botón en la barra de tareas y, si pones un webhook, llega un mensaje a tu Discord (también al móvil). La app no toca la instancia: tú decides si vuelves a entrar."] = "Only for instances linked to an account. It reads each instance's Roblox log (server changes don't count) and the state of its window. An alert shows in the app, its taskbar button flashes and, if you set a webhook, a message arrives in your Discord (on your phone too). The app does not touch the instance: you decide whether to rejoin.";
+        m["Últimos avisos"] = "Latest alerts";
+        m["Ninguno por ahora."] = "None so far.";
+        m["Volver a entrar"] = "Rejoin";
+        m["Cierra lo que quede de esa instancia y abre la cuenta en el mismo juego"] = "Closes what is left of that instance and opens the account in the same game";
+        m["Borrar la lista"] = "Clear the list";
+        m["Webhook de Discord (opcional)"] = "Discord webhook (optional)";
+        m["Enviar prueba"] = "Send test";
+        m["En Discord: ajustes de un canal tuyo → Integraciones → Webhooks → Nuevo webhook → Copiar URL. Quien tenga esa URL puede escribir en el canal: no la compartas."] = "In Discord: settings of one of your channels → Integrations → Webhooks → New Webhook → Copy Webhook URL. Anyone with that URL can post in the channel: don't share it.";
+        m["La dirección del webhook no es válida."] = "The webhook address is not valid.";
+        m["Discord respondió {0}."] = "Discord answered {0}.";
+        m["No se pudo conectar con Discord."] = "Could not connect to Discord.";
+        m["Discord no respondió a tiempo."] = "Discord did not answer in time.";
     }
 }

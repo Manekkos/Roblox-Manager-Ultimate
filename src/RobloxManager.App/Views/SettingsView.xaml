@@ -116,6 +116,69 @@
                 </Grid>
             </Border>
 
+            <Border Style="{StaticResource Card}" Margin="0,7,0,7" DataContext="{Binding Alerts}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="300" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xEA8F;" Style="{StaticResource IconText}" FontSize="15" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{l:Tr 'Avisos de desconexión'}" Style="{StaticResource SectionText}" Margin="10,0,0,0" />
+                        </StackPanel>
+                        <DockPanel Margin="0,12,0,0">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsEnabled}" VerticalAlignment="Center" />
+                            <TextBlock Text="{l:Tr 'Avisarme cuando una cuenta se desconecte, se congele o Roblox se cierre solo'}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                        <DockPanel Margin="0,10,0,0">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding PlaySound}" VerticalAlignment="Center" />
+                            <TextBlock Text="{l:Tr 'Con sonido'}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="{l:Tr 'Solo para instancias asociadas a una cuenta. Lee el registro de Roblox de cada instancia (los cambios de servidor no cuentan) y el estado de su ventana. Sale un aviso en la app, parpadea su botón en la barra de tareas y, si pones un webhook, llega un mensaje a tu Discord (también al móvil). La app no toca la instancia: tú decides si vuelves a entrar.'}" />
+
+                        <TextBlock Text="{l:Tr 'Últimos avisos'}" Style="{StaticResource LabelText}" Margin="0,14,0,6" />
+                        <TextBlock Text="{l:Tr 'Ninguno por ahora.'}" Style="{StaticResource MutedText}"
+                                   Visibility="{Binding History.Count, Converter={StaticResource InvCountToVis}}" />
+                        <ItemsControl ItemsSource="{Binding History}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:DisconnectAlertItem}">
+                                    <Border Background="{StaticResource SubtleBrush}" CornerRadius="8" Padding="12,7" Margin="0,0,0,6">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="{l:Tr 'Volver a entrar'}" Padding="10,5" VerticalAlignment="Center"
+                                                    ToolTip="{l:Tr 'Cierra lo que quede de esa instancia y abre la cuenta en el mismo juego'}"
+                                                    Command="{Binding DataContext.RejoinCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" />
+                                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0">
+                                                <Run Text="{Binding TimeText, Mode=OneWay}" Foreground="{StaticResource TextMutedBrush}" />
+                                                <Run Text="{Binding AccountName, Mode=OneWay}" FontWeight="SemiBold" />
+                                                <Run Text="{Binding Text, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="{l:Tr 'Borrar la lista'}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="10,5"
+                                Command="{Binding ClearHistoryCommand}" Visibility="{Binding History.Count, Converter={StaticResource CountToVis}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Top">
+                        <TextBlock Text="{l:Tr 'Webhook de Discord (opcional)'}" Style="{StaticResource LabelText}" />
+                        <TextBox Text="{Binding WebhookText, UpdateSourceTrigger=PropertyChanged}" Tag="https://discord.com/api/webhooks/…" Margin="0,6,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="{l:Tr 'Guardar'}" Command="{Binding SaveWebhookCommand}" Padding="12,6" />
+                            <Button Content="{l:Tr 'Enviar prueba'}" Command="{Binding TestWebhookCommand}" Padding="12,6" Margin="8,0,0,0"
+                                    IsEnabled="{Binding IsTesting, Converter={StaticResource NotConverter}}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding WebhookStatus}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap" />
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Text="{l:Tr 'En Discord: ajustes de un canal tuyo → Integraciones → Webhooks → Nuevo webhook → Copiar URL. Quien tenga esa URL puede escribir en el canal: no la compartas.'}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
             <Border Style="{StaticResource Card}" Margin="0,7,0,7">
                 <Grid>
                     <Grid.ColumnDefinitions>

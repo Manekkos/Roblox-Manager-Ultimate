@@ -26,15 +26,20 @@ public partial class MainWindow : Window
         {
             vm.Navigation.NavigateTo(page);
             await Task.Delay(1500);
-            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
-            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(
-                (int)(ActualWidth * dpi.DpiScaleX), (int)(ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY,
-                System.Windows.Media.PixelFormats.Pbgra32);
-            bmp.Render(this);
-            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
-            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
-            using var file = System.IO.File.Create(System.IO.Path.Combine(dir, $"{(int)page}-{page}.png"));
-            encoder.Save(file);
+            SaveSnapshot(System.IO.Path.Combine(dir, $"{(int)page}-{page}.png"));
+
+            // Long pages: one more picture per screen further down.
+            if (FindScrollViewer(this) is { ScrollableHeight: > 0 } scroll)
+            {
+                for (int part = 2; scroll.VerticalOffset < scroll.ScrollableHeight && part <= 6; part++)
+                {
+                    scroll.ScrollToVerticalOffset(scroll.VerticalOffset + scroll.ViewportHeight * 0.9);
+                    await Task.Delay(400);
+                    SaveSnapshot(System.IO.Path.Combine(dir, $"{(int)page}-{page}-{part}.png"));
+                }
+
+                scroll.ScrollToTop();
+            }
         }
 
         vm.Navigation.NavigateTo(Page.Dashboard);
@@ -51,6 +56,43 @@ public partial class MainWindow : Window
         await Task.Delay(9000);
         await login.CapturePreviewAsync(System.IO.Path.Combine(dir, "9-LoginWebView.png"));
         login.Close();
+    }
+
+    private void SaveSnapshot(string path)
+    {
+        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            (int)(ActualWidth * dpi.DpiScaleX), (int)(ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY,
+            System.Windows.Media.PixelFormats.Pbgra32);
+        bmp.Render(this);
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+        using var file = System.IO.File.Create(path);
+        encoder.Save(file);
+    }
+
+    /// <summary>The page's main scroll area (the largest visible ScrollViewer that can scroll vertically).</summary>
+    private static System.Windows.Controls.ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        System.Windows.Controls.ScrollViewer? best = null;
+        var stack = new Stack<DependencyObject>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            var node = stack.Pop();
+            if (node is System.Windows.Controls.ScrollViewer { IsVisible: true, ScrollableHeight: > 0 } sv &&
+                (best is null || sv.ActualHeight * sv.ActualWidth > best.ActualHeight * best.ActualWidth))
+            {
+                best = sv;
+            }
+
+            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                stack.Push(System.Windows.Media.VisualTreeHelper.GetChild(node, i));
+            }
+        }
+
+        return best;
     }
 
     private void UpdateMaximizedState()

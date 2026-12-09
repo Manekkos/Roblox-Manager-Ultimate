@@ -31,9 +31,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     public SettingsViewModel(AppStore store, SettingsRepository repo, PerformanceHistoryRepository history, MonitoringService monitor,
         GpuMonitor gpu, ToastService toasts, DialogService dialogs, AppPaths paths, AppDatabase db, MultiInstanceGuard multiInstance, AppProfileService appProfile,
         DiscordPresenceService discord, InstanceService instances, UpdateViewModel updates, AntiAfkViewModel antiAfk, RobloxWindowsViewModel windows,
-        System.Windows.Threading.Dispatcher dispatcher)
+        DisconnectAlertsViewModel alerts, System.Windows.Threading.Dispatcher dispatcher)
     {
         Windows = windows;
+        Alerts = alerts;
         Updates = updates;
         AntiAfk = antiAfk;
         _instances = instances;
@@ -62,6 +63,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Settings → Windows and startup card.</summary>
     public RobloxWindowsViewModel Windows { get; }
+
+    /// <summary>Settings → Disconnection alerts card.</summary>
+    public DisconnectAlertsViewModel Alerts { get; }
 
     /// <summary>"Abrir la app al iniciar Windows" (HKCU Run entry, applied immediately and not synced to other PCs).</summary>
     public bool StartWithWindows

@@ -177,6 +177,7 @@ public partial class App : Application
         services.AddSingleton<UpdateViewModel>();
         services.AddSingleton<AntiAfkViewModel>();
         services.AddSingleton<RobloxWindowsViewModel>();
+        services.AddSingleton<DisconnectAlertsViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
 
@@ -230,6 +231,7 @@ public partial class App : Application
         sp.GetRequiredService<DiscordPresenceService>().Start();
         sp.GetRequiredService<UpdateViewModel>().Start();
         sp.GetRequiredService<AntiAfkViewModel>().Start();
+        sp.GetRequiredService<DisconnectAlertsViewModel>().Start();
         StartupRegistration.RefreshPathIfEnabled();
 
         if (store.Settings.MultiInstanceEnabled && sp.GetRequiredService<MultiInstanceGuard>().State == MultiInstanceState.BlockedByRunningRoblox)

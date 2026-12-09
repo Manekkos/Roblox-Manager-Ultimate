@@ -16,7 +16,7 @@ Gestor de escritorio para Windows 10/11 (x64) que detecta las instancias de Robl
 | `src/RobloxManager.Core` | Win32/Job Objects, detección de procesos, límites, GPU (PDH + DXGI + NVML), FPS (ETW), API pública de Roblox, DPAPI |
 | `src/RobloxManager.Data` | SQLite (Microsoft.Data.Sqlite), migraciones y repositorios |
 | `src/RobloxManager.App` | Interfaz WPF con MVVM (CommunityToolkit.Mvvm) y tema oscuro |
-| `tests/RobloxManager.Tests` | 129 pruebas automatizadas (xUnit) |
+| `tests/RobloxManager.Tests` | 146 pruebas automatizadas (xUnit) |
 | `tests/RobloxManager.TestHost` | Proceso auxiliar inofensivo sobre el que se prueban los límites |
 | `installer/RobloxManagerUltimate.iss` | Script de Inno Setup 6 |
 | `build.ps1` | Compila, prueba, publica y empaqueta |
@@ -122,7 +122,14 @@ Es la idea del «cap probe» de RobloxMultiHub (bajar el tope mientras se vigila
 ### Unirse al servidor de otra cuenta
 - **«Unirse al servidor de…»** (Cuentas): elige una instancia abierta, por ejemplo tu Main. Se rellenan su place y su JobId, sacados de «! Joining game '<JobId>' place <id>», para que las cuentas marcadas entren al mismo servidor.
 - Lee el **registro del propio cliente de Roblox** (`%LOCALAPPDATA%\Roblox\logs`), solo lectura y por bloques. El registro se asocia a cada instancia por su hora de inicio.
-- La auto-reconexión que había hasta la 1.4.9 se quitó en la 1.5.0 porque no volvía a entrar de forma fiable. Para que Roblox no te expulse por inactividad está el antikick.
+- La auto-reconexión que había hasta la 1.4.9 se quitó en la 1.5.0 porque no volvía a entrar de forma fiable. En su lugar están los avisos de desconexión (con «Volver a entrar» a un clic) y, para que Roblox no te expulse por inactividad, el antikick.
+
+### Avisos de desconexión
+- **Ajustes → Avisos de desconexión** (activado por defecto): avisa cuando una cuenta **se desconecta de la partida**, **no responde durante más de 2 minutos** o **Roblox se cierra solo** mientras tenía la ventana del juego abierta. Solo vigila instancias asociadas a una cuenta.
+- La desconexión se lee del **registro del propio cliente de Roblox** (solo lectura): «Disconnection Notification» o «Client has been disconnected» **sin un nuevo «Joining game» en 45 s**. Los cambios de servidor (teletransportes) registran el mismo aviso pero vuelven a entrar en ~1 s, así que no cuentan. Si cierras tú la ventana (X / Alt+F4, «Type 35» en el registro), la cierras desde la app o se cierra un Roblox que solo estaba en la bandeja, no hay aviso.
+- Cada problema se avisa **una vez**: sale un mensaje en la app, parpadea su botón en la barra de tareas (si no está delante) y suena un aviso (opcional; como mucho uno cada 5 s aunque caigan varias cuentas a la vez).
+- **Webhook de Discord (opcional):** pega la URL de un webhook de un canal tuyo (canal → Integraciones → Webhooks) y cada aviso llega también a Discord, incluido el móvil. Solo se aceptan direcciones `https://discord.com/api/webhooks/…` (y discordapp/ptb/canary), los mensajes no mencionan a nadie (`allowed_mentions` vacío) y la URL nunca se escribe en los registros. «Enviar prueba» comprueba que funciona.
+- **Últimos avisos** (en la misma tarjeta): los 15 últimos, con un botón **Volver a entrar** que cierra normalmente lo que quede de esa instancia y abre la cuenta en el mismo juego. La app nunca lo hace sola.
 
 ### Orden de las cuentas
 - En **Cuentas**, cada cuenta muestra su posición (1, 2, 3…) y dos flechas para subirla o bajarla. El orden se guarda en la base de datos (migración 9).
@@ -193,7 +200,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - Se registran las excepciones no controladas, y al salir (incluso tras un error fatal) se liberan Jobs, PDH y la sesión ETW.
 - Los registros diarios están en `logs\` y no contienen secretos.
 
-## Pruebas (129, verificadas el 09/12/2026)
+## Pruebas (146, verificadas el 09/12/2026)
 - **Detección:** identidad estable, altas y bajas, procesos protegidos y PID reutilizados.
 - **RAM en uso (estilo RobloxMultiHub):** el tope mantiene la RAM bajo el límite sin administrador mientras el proceso sigue reservando memoria; el modo ligero cambia la prioridad según el foco; el optimizador encuentra el mínimo de un «juego» que usa 300 MB y deja el proceso como estaba; la migración 5 corrige límites peligrosos.
 - **RAM:** el límite estricto bloquea las asignaciones de verdad, se puede modificar y quitar, el límite del Job funciona, se pide confirmación por debajo del uso actual, «solo avisar» no impone nada y el Working Set se reporta como no estricto.
@@ -207,6 +214,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - **Playtime y Discord:** acumulación por cuenta y día con ventana de 2 semanas, cálculo a partir del historial (migración 7), formato de trama del IPC de Discord y JSON de la actividad (límites, solo botones https). También se probó contra el Discord real: reconoce la tubería y el saludo, y rechaza un ID ficticio.
 - **Idioma:** todos los textos de la interfaz tienen traducción al inglés con los mismos marcadores, no sobra ninguna traducción y el cambio de idioma cambia textos y formato de números. Los nombres en inglés de páginas y perfiles se muestran en español y los perfiles se guardan con su nombre original.
 - **Antikick:** orden de las ventanas según la página Cuentas (varias ventanas por cuenta, cuentas borradas y ventanas sin cuenta), frecuencia limitada por debajo de los 20 minutos de Roblox, número de clics izquierdos entre 1 y 10 y valores por defecto. Además se comprobó con dos ventanas reales (una minimizada): cada una recibió su clic derecho, su Espacio o sus 4 clics izquierdos exactos, la minimizada volvió a minimizarse y la ventana activa y el ratón quedaron como estaban. No se ha probado todavía con Roblox abierto.
+- **Avisos de desconexión:** con líneas reales del registro de Roblox, un cambio de servidor no avisa, una desconexión real avisa una sola vez y solo pasados los 45 s, y una nueva caída tras volver a entrar avisa otra vez; una ventana congelada avisa a los 2 minutos, una vez por congelación; un cierre solo avisa si tenía ventana de juego, no lo pidió el usuario (Type 35) ni la app, y no era un Roblox de la bandeja. Webhook: solo direcciones oficiales de Discord (se rechazan http, otros dominios, otros puertos y rutas), mensaje JSON de máximo 2000 caracteres sin menciones, y los errores no incluyen la URL (contra un servidor simulado). No se ha probado todavía con una desconexión real de Roblox ni con un webhook real.
 - **Orden y ventanas:** las cuentas nuevas van al final, el orden guardado se mantiene al editar una cuenta, la migración 9 numera las cuentas existentes por nombre en orden natural (Alt 1, 2, 10) y apaga la antigua auto-reconexión, un orden manual no se vuelve a tocar y «Ordenar por nombre» lo restablece; la cuadrícula elige 4×3 para 12 ventanas en Full HD, cubre la pantalla sin huecos ni solapes y respeta monitores que no empiezan en 0,0. Además se comprobó con 4 ventanas reales (una minimizada y otra maximizada): quedaron exactamente en su celda, sin cambiar la ventana activa, y el título cambió a «Roblox · Main» y volvió a «Roblox». No se ha probado todavía con ventanas de Roblox.
 - **Actualizaciones:** lectura de etiquetas de versión, solo se aceptan Releases publicadas con un instalador de este repositorio (se rechazan borradores, pre-release, otros dominios u otros repositorios), notas separadas por idioma, argumentos del instalador según el tipo de instalación y descarga verificada (tamaño, SHA-256 y que sea un ejecutable) contra un servidor simulado. Además se probó de punta a punta contra GitHub: una copia marcada como 1.4.6 encontró la 1.4.7 publicada, mostró las preguntas y las novedades, descargó el instalador (SHA-256 verificado), cerró la app e instaló la 1.4.7.
 
@@ -220,7 +228,7 @@ Los límites destructivos solo se prueban sobre `RobloxManager.TestHost.exe`, nu
 - **Instalador:** se compila correctamente, pero no se ha ejecutado una instalación completa durante el desarrollo.
 
 ## Diagnóstico para desarrolladores
-Si defines `RMU_SNAPSHOT_DIR=<carpeta>`, la aplicación guarda una captura PNG de cada página (útil para revisar la interfaz automáticamente).
+Si defines `RMU_SNAPSHOT_DIR=<carpeta>`, la aplicación guarda una captura PNG de cada página, y de las páginas largas una por cada pantalla hacia abajo (útil para revisar la interfaz automáticamente).
 
 ## Publicar la app
 - **Qué subir:** `artifacts\RobloxManagerUltimate-Setup-<versión>.exe` (instalador) y/o el ZIP portable, por ejemplo como *Release* de GitHub. Ninguno necesita .NET instalado.

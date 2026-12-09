@@ -194,6 +194,14 @@ public sealed class AppSettings
     /// <summary>Rename each Roblox window to "Roblox · account" so the windows can be told apart in the taskbar and Alt+Tab.</summary>
     public bool ShowAccountInWindowTitle { get; set; }
 
+    /// <summary>Tell the user when an account's instance disconnects, freezes or closes by itself.</summary>
+    public bool DisconnectAlertsEnabled { get; set; } = true;
+
+    public bool DisconnectAlertSound { get; set; } = true;
+
+    /// <summary>Optional Discord webhook (https://discord.com/api/webhooks/…) that also receives the alerts. Empty = none.</summary>
+    public string DisconnectWebhookUrl { get; set; } = string.Empty;
+
     public IReadOnlyList<string> GetTargetProcessNames() =>
         TargetProcessNames.Split(new[] { ';', ',', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(n => n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? n : n + ".exe")
