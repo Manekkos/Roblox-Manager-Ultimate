@@ -209,5 +209,13 @@ public static class Migrations
                         CAST((julianday('now') - 1721425.5) * 864000000000 AS INTEGER));
             END;
             """),
+
+        // Accounts get a manual order. 0 = no position yet: AccountRepository.EnsureOrder numbers those by name (natural
+        // order, "Alt 2" before "Alt 10") when the app starts. Auto-reconnect was removed in 1.5.0: its column stays
+        // (SQLite) but is cleared and no longer read.
+        new Migration(9, "Orden manual de las cuentas", """
+            ALTER TABLE Accounts ADD COLUMN SortOrder INTEGER NOT NULL DEFAULT 0;
+            UPDATE Accounts SET AutoReconnect = 0;
+            """),
     };
 }

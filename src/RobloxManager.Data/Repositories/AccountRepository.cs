@@ -12,13 +12,13 @@ public sealed class AccountRepository(AppDatabase db, ProtectedDataService prote
 {
     private const string Columns = """
         Id, RobloxUserId, Username, DisplayName, Alias, NotesProtected, AvatarUrl, AvatarCachePath, CreatedAtUtc, UpdatedAtUtc,
-        LastVerifiedUtc, (SessionProtected IS NOT NULL) AS HasSession, SessionState, SessionUpdatedUtc, ProfileId, DefaultPlaceId, LastLaunchUtc, AutoReconnect
+        LastVerifiedUtc, (SessionProtected IS NOT NULL) AS HasSession, SessionState, SessionUpdatedUtc, ProfileId, DefaultPlaceId, LastLaunchUtc, SortOrder
         """;
 
     public List<Account> GetAll()
     {
         using var c = db.Open();
-        return c.Query($"SELECT {Columns} FROM Accounts ORDER BY COALESCE(Alias, DisplayName, Username) COLLATE NOCASE", Map);
+        return c.Query($"SELECT {Columns} FROM Accounts ORDER BY SortOrder, COALESCE(Alias, DisplayName, Username) COLLATE NOCASE, Id", Map);
     }
 
     public Account? GetById(long id)
@@ -47,11 +47,47 @@ public sealed class AccountRepository(AppDatabase db, ProtectedDataService prote
         using var c = db.Open();
         account.Id = Convert.ToInt64(c.Scalar("""
             INSERT INTO Accounts (RobloxUserId, Username, DisplayName, Alias, NotesProtected, AvatarUrl, AvatarCachePath, CreatedAtUtc, UpdatedAtUtc,
-                LastVerifiedUtc, ProfileId, DefaultPlaceId, LastLaunchUtc, AutoReconnect)
-            VALUES ($uid, $user, $display, $alias, $notes, $avatar, $cache, $created, $updated, $verified, $profile, $place, $launch, $reconnect);
+                LastVerifiedUtc, ProfileId, DefaultPlaceId, LastLaunchUtc, SortOrder)
+            VALUES ($uid, $user, $display, $alias, $notes, $avatar, $cache, $created, $updated, $verified, $profile, $place, $launch,
+                (SELECT COALESCE(MAX(SortOrder), 0) + 1 FROM Accounts));
             SELECT last_insert_rowid();
             """, null, Params(account)));
+        account.SortOrder = Convert.ToInt32(c.Scalar("SELECT SortOrder FROM Accounts WHERE Id = $id", null, ("$id", account.Id)));
         return account;
+    }
+
+    /// <summary>Gives a position to accounts that have none (after updating from 1.4.x): after the ordered ones, by name.</summary>
+    public void EnsureOrder()
+    {
+        var all = GetAll();
+        if (all.All(a => a.SortOrder > 0))
+        {
+            return;
+        }
+
+        var ordered = all.Where(a => a.SortOrder > 0).OrderBy(a => a.SortOrder).ToList();
+        ordered.AddRange(all.Where(a => a.SortOrder <= 0).OrderBy(a => a.Title, NaturalComparer.Instance).ThenBy(a => a.Id));
+        SetOrder(ordered.Select(a => a.Id).ToList());
+    }
+
+    /// <summary>"Ordenar por nombre": every account by its visible name, numbers by value (Alt 2 before Alt 10).</summary>
+    public void SortByName()
+    {
+        SetOrder(GetAll().OrderBy(a => a.Title, NaturalComparer.Instance).ThenBy(a => a.Id).Select(a => a.Id).ToList());
+    }
+
+    /// <summary>Saves the order of the Accounts page: <paramref name="orderedIds"/> become positions 1, 2, 3… (unlisted ids go after).</summary>
+    public void SetOrder(IReadOnlyList<long> orderedIds)
+    {
+        using var c = db.Open();
+        using var tx = c.BeginTransaction();
+        c.Execute("UPDATE Accounts SET SortOrder = SortOrder + $n", tx, ("$n", orderedIds.Count + 1));
+        for (int i = 0; i < orderedIds.Count; i++)
+        {
+            c.Execute("UPDATE Accounts SET SortOrder = $o WHERE Id = $id", tx, ("$o", i + 1), ("$id", orderedIds[i]));
+        }
+
+        tx.Commit();
     }
 
     public void Update(Account account)
@@ -61,7 +97,7 @@ public sealed class AccountRepository(AppDatabase db, ProtectedDataService prote
         c.Execute("""
             UPDATE Accounts SET RobloxUserId=$uid, Username=$user, DisplayName=$display, Alias=$alias, NotesProtected=$notes,
                 AvatarUrl=$avatar, AvatarCachePath=$cache, UpdatedAtUtc=$updated, LastVerifiedUtc=$verified,
-                ProfileId=$profile, DefaultPlaceId=$place, LastLaunchUtc=$launch, AutoReconnect=$reconnect
+                ProfileId=$profile, DefaultPlaceId=$place, LastLaunchUtc=$launch
             WHERE Id = $id
             """, null, Params(account).Append(("$id", (object?)account.Id)).ToArray());
     }
@@ -123,7 +159,6 @@ public sealed class AccountRepository(AppDatabase db, ProtectedDataService prote
         ("$profile", a.ProfileId),
         ("$place", a.DefaultPlaceId),
         ("$launch", a.LastLaunchUtc is { } l ? SqliteExtensions.Ticks(l) : null),
-        ("$reconnect", a.AutoReconnect ? 1 : 0),
     };
 
     private Account Map(SqliteDataReader r) => new()
@@ -145,6 +180,6 @@ public sealed class AccountRepository(AppDatabase db, ProtectedDataService prote
         ProfileId = r.GetInt64OrNull("ProfileId"),
         DefaultPlaceId = r.GetInt64OrNull("DefaultPlaceId"),
         LastLaunchUtc = r.GetDateOrNull("LastLaunchUtc"),
-        AutoReconnect = r.GetBool("AutoReconnect"),
+        SortOrder = (int)r.GetInt64("SortOrder"),
     };
 }

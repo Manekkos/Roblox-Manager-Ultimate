@@ -55,6 +55,30 @@ public static partial class RobloxLogTracker
             .FirstOrDefault();
     }
 
+    /// <summary>The place and server (JobId) the instance started at <paramref name="processStartUtc"/> is in now, from its log.</summary>
+    public static JoinInfo? ReadCurrentServer(DateTime processStartUtc)
+    {
+        try
+        {
+            if (FindLogForProcess(processStartUtc) is not { } path)
+            {
+                return null;
+            }
+
+            var state = new RobloxLogState(path);
+            Update(state);
+            return state.LastJoin;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Reads only what was appended since the last call (the file stays shared with Roblox).</summary>
     public static void Update(RobloxLogState state)
     {

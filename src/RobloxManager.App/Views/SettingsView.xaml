@@ -124,6 +124,48 @@
                         <ColumnDefinition Width="300" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xF0E2;" Style="{StaticResource IconText}" FontSize="15" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{l:Tr 'Ventanas e inicio'}" Style="{StaticResource SectionText}" Margin="10,0,0,0" />
+                        </StackPanel>
+                        <DockPanel Margin="0,12,0,0">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Windows.ShowAccountInTitle}" VerticalAlignment="Center" />
+                            <StackPanel>
+                                <TextBlock Text="{l:Tr 'Nombre de la cuenta en cada ventana de Roblox'}" />
+                                <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap"
+                                           Text="{l:Tr 'Cada ventana pasa a llamarse «Roblox · cuenta» en la barra de tareas y en Alt+Tab. Al desactivarlo o cerrar la app vuelven a llamarse «Roblox».'}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,12,0,0">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding StartWithWindows}" VerticalAlignment="Center" />
+                            <StackPanel>
+                                <TextBlock Text="{l:Tr 'Abrir la app al iniciar Windows'}" />
+                                <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap"
+                                           Text="{l:Tr 'Se abre minimizada en la barra de tareas, con el antikick y las varias cuentas listos. Solo para tu usuario de Windows.'}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <Button Command="{Binding Windows.ArrangeCommand}" HorizontalAlignment="Stretch">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xF0E2;" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,8,0" />
+                                <TextBlock Text="{l:Tr 'Organizar ventanas'}" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Text="{l:Tr 'Coloca todas las ventanas de Roblox en cuadrícula en la pantalla donde está esta app, en el orden de la página Cuentas (que puedes cambiar con las flechas).'}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,7,0,7">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="300" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
                         <TextBlock Text="{l:Tr 'Varias cuentas a la vez (multi-instancia)'}" Style="{StaticResource SectionText}" />
                         <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding MultiInstanceEnabled}" Margin="0,12,0,0"
                                   Content="{l:Tr 'Permitir abrir varias instancias de Roblox'}" />

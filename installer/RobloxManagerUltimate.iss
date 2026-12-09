@@ -68,4 +68,11 @@ begin
   Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
 end;
 
+// "Abrir con Windows" (Settings) adds a per-user Run value; remove it so Windows does not try to start a deleted exe.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usPostUninstall then
+    RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'RobloxManagerUltimate');
+end;
+
 // User data (%LOCALAPPDATA%\RobloxManagerUltimate: database, logs, avatars) is intentionally kept on uninstall.

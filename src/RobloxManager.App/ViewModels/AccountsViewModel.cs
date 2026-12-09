@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using RobloxManager.App.Services;
 using RobloxManager.Core.Accounts;
 using RobloxManager.Core.Models;
+using RobloxManager.Core.Processes;
 using RobloxManager.Data.Repositories;
 
 namespace RobloxManager.App.ViewModels;
@@ -34,7 +35,8 @@ public sealed partial class AccountItemViewModel : ObservableObject
 
     public string LastLaunchText => Model.LastLaunchUtc is { } t ? L.F("Última vez: {0:dd/MM HH:mm}", t.ToLocalTime()) : L.T("Nunca lanzada");
 
-    public bool AutoReconnect => Model.AutoReconnect;
+    /// <summary>1-based position in the full Accounts order (the order the anti-AFK and "Organizar ventanas" follow).</summary>
+    public int Position { get; init; }
 
     [ObservableProperty] private bool _isChecked;
     [ObservableProperty] private bool _isBusy;
@@ -88,7 +90,6 @@ public sealed partial class AccountsViewModel : ObservableObject
     [ObservableProperty] private string? _editNotes;
     [ObservableProperty] private string _editDefaultPlace = string.Empty;
     [ObservableProperty] private ResourceProfile? _editProfile;
-    [ObservableProperty] private bool _editAutoReconnect;
     [ObservableProperty] private InstanceItemViewModel? _joinFromInstance;
     [ObservableProperty] private InstanceItemViewModel? _instanceToAssign;
 
@@ -105,7 +106,6 @@ public sealed partial class AccountsViewModel : ObservableObject
         EditAlias = value.Model.Alias;
         EditNotes = value.Model.Notes;
         EditDefaultPlace = value.Model.DefaultPlaceId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
-        EditAutoReconnect = value.Model.AutoReconnect;
         EditProfile = value.Model.ProfileId is { } pid ? Store.Profiles.FirstOrDefault(p => p.Id == pid) : null;
         IsEditorOpen = true;
         UpdateAssociations();
@@ -123,7 +123,7 @@ public sealed partial class AccountsViewModel : ObservableObject
 
         var identity = value.Identity;
         string who = value.AccountId is null ? value.DisplayName : value.AccountName;
-        Task.Run(() => ReconnectService.ReadCurrentServer(identity)).ContinueWith(t =>
+        Task.Run(() => RobloxLogTracker.ReadCurrentServer(identity.CreationTimeUtc)).ContinueWith(t =>
         {
             if (t.Result is { } join)
             {
@@ -144,10 +144,11 @@ public sealed partial class AccountsViewModel : ObservableObject
         Store.ReplaceAccounts(accounts);
         long? selectedId = Selected?.Id;
         var checkedIds = Items.Where(i => i.IsChecked).Select(i => i.Id).ToHashSet();
+        var positions = accounts.Select((a, i) => (a.Id, Position: i + 1)).ToDictionary(x => x.Id, x => x.Position);
         Items.Clear();
         foreach (var account in accounts.Where(Matches))
         {
-            var item = new AccountItemViewModel(account) { IsChecked = checkedIds.Contains(account.Id) };
+            var item = new AccountItemViewModel(account) { IsChecked = checkedIds.Contains(account.Id), Position = positions[account.Id] };
             item.ProfileName = account.ProfileId is { } pid && Store.Profiles.FirstOrDefault(p => p.Id == pid) is { } p ? p.Name : L.T("Sin perfil");
             item.PropertyChanged += (_, e) =>
             {
@@ -180,7 +181,7 @@ public sealed partial class AccountsViewModel : ObservableObject
         {
             var active = Store.Instances.Where(i => i.AccountId == item.Id).ToList();
             item.ActiveInstances = active.Count;
-            item.InstancesText = active.Count == 0 ? string.Empty : $"● Jugando ({active.Count})";
+            item.InstancesText = active.Count == 0 ? string.Empty : L.F("● Jugando ({0})", active.Count);
         }
 
         var current = Selected is null ? new List<InstanceItemViewModel>() : Store.Instances.Where(i => i.AccountId == Selected.Id).ToList();
@@ -192,6 +193,54 @@ public sealed partial class AccountsViewModel : ObservableObject
                 SelectedInstances.Add(i);
             }
         }
+    }
+
+    // ---------------- Order ----------------
+
+    [RelayCommand]
+    private void SortByName()
+    {
+        if (!_dialogs.Confirm(L.T("Ordenar por nombre"),
+                L.T("Las cuentas se ordenarán por su nombre (Alt 2 antes que Alt 10) y se perderá el orden que pusiste con las flechas. El antikick y «Organizar ventanas» seguirán el nuevo orden."),
+                L.T("Ordenar")))
+        {
+            return;
+        }
+
+        _repo.SortByName();
+        Reload();
+        _instances.RefreshNow();
+    }
+
+    [RelayCommand]
+    private void MoveUp(AccountItemViewModel? item) => Move(item, -1);
+
+    [RelayCommand]
+    private void MoveDown(AccountItemViewModel? item) => Move(item, +1);
+
+    /// <summary>Swaps the account with its visible neighbour and saves the new order for everything that follows it.</summary>
+    private void Move(AccountItemViewModel? item, int direction)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        int index = Items.IndexOf(item);
+        int target = index + direction;
+        if (index < 0 || target < 0 || target >= Items.Count)
+        {
+            return;
+        }
+
+        var order = Store.Accounts.Select(a => a.Id).ToList();
+        long neighbour = Items[target].Id;
+        order.Remove(item.Id);
+        int at = order.IndexOf(neighbour);
+        order.Insert(direction < 0 ? at : at + 1, item.Id);
+        _repo.SetOrder(order);
+        Reload();
+        _instances.RefreshNow();
     }
 
     // ---------------- Sign in ----------------
@@ -399,7 +448,6 @@ public sealed partial class AccountsViewModel : ObservableObject
         account.Notes = string.IsNullOrWhiteSpace(EditNotes) ? null : EditNotes;
         account.DefaultPlaceId = place;
         account.ProfileId = EditProfile?.Id;
-        account.AutoReconnect = EditAutoReconnect;
         _repo.Update(account);
         Reload();
         _instances.RefreshNow();

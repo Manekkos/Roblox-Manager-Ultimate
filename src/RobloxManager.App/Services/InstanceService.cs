@@ -337,7 +337,7 @@ public sealed class InstanceService : IDisposable
 
     public OperationResult RequestClose(InstanceItemViewModel item)
     {
-        MarkClosedByApp(item.Key); // a close from the app must never trigger auto-reconnect
+        MarkClosedByApp(item.Key);
         return RobloxLauncher.RequestClose(item.Identity, item.WindowHandle, _store.Settings.GetTargetProcessNames().ToList());
     }
 
@@ -358,7 +358,7 @@ public sealed class InstanceService : IDisposable
         int closed = 0;
         foreach (var identity in processes)
         {
-            MarkClosedByApp(identity.Key); // never auto-reconnect these
+            MarkClosedByApp(identity.Key);
             if (RobloxLauncher.ForceTerminate(identity, allowed).Success)
             {
                 closed++;

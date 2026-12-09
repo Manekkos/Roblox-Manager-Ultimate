@@ -113,12 +113,6 @@ internal static partial class EnglishStrings
         m["Algunas operaciones fallaron. Revisa el detalle en la tarjeta."] = "Some operations failed. Check the details on the card.";
         m["No se pudo aplicar"] = "Could not apply";
         m["Error desconocido."] = "Unknown error.";
-        m["sin responder más de 2 minutos"] = "not responding for more than 2 minutes";
-        m["Roblox se cerró inesperadamente"] = "Roblox closed unexpectedly";
-        m["Auto-reconexión"] = "Auto-reconnect";
-        m["{0}: {1}. Volviendo a entrar…"] = "{0}: {1}. Rejoining…";
-        m["Reconectada"] = "Reconnected";
-        m["No se pudo reconectar"] = "Could not reconnect";
 
         // ---- Accounts ----
         m["Sesión caducada"] = "Session expired";
@@ -345,8 +339,6 @@ internal static partial class EnglishStrings
         m["Ej.: Main, Alt farm 1…"] = "E.g.: Main, Alt farm 1…";
         m["Perfil de RAM/CPU al jugar con esta cuenta"] = "RAM/CPU profile when playing with this account";
         m["Se aplica automáticamente a la instancia que se abra al pulsar «Jugar» con esta cuenta."] = "Applied automatically to the instance that opens when you press \"Play\" with this account.";
-        m["Auto-reconectar"] = "Auto-reconnect";
-        m["Si se desconecta, se congela o Roblox se cierra solo, vuelve a entrar al mismo juego. Si la cierras tú, no."] = "If it disconnects, freezes or Roblox closes by itself, it rejoins the same game. Not if you close it yourself.";
         m["Juego por defecto de esta cuenta"] = "Default game for this account";
         m["Place ID o enlace (opcional)"] = "Place ID or link (optional)";
         m["Notas privadas (cifradas)"] = "Private notes (encrypted)";
@@ -849,5 +841,32 @@ internal static partial class EnglishStrings
         m["{0} clics por ventana"] = "{0} clicks per window";
         m["Clics por ventana"] = "Clicks per window";
         m["Hace clic en el centro de cada ventana: si allí hay un botón del juego, lo pulsará."] = "It clicks the middle of each window: if there is a game button there, it will press it.";
+        // ---- 1.5.0: account order, Roblox windows, startup ----
+        m["● Jugando ({0})"] = "● Playing ({0})";
+        m["Posición: el antikick y «Organizar ventanas» siguen este orden"] = "Position: the anti-AFK and \"Arrange windows\" follow this order";
+        m["Subir"] = "Move up";
+        m["Bajar"] = "Move down";
+        m["Organizar ventanas"] = "Arrange windows";
+        m["Ventanas organizadas"] = "Windows arranged";
+        m["No hay ninguna ventana de Roblox abierta."] = "There is no Roblox window open.";
+        m["{0} de {1} ventanas colocadas en cuadrícula, en el orden de la página Cuentas."] = "{0} of {1} windows placed in a grid, in the order of the Accounts page.";
+        m["Cerrar todas"] = "Close all";
+        m["¿Cerrar {0} ventana de Roblox? Recibirá la misma orden que al pulsar la X."] = "Close {0} Roblox window? It will get the same command as pressing the X.";
+        m["¿Cerrar las {0} ventanas de Roblox? Recibirán la misma orden que al pulsar la X."] = "Close the {0} Roblox windows? They will get the same command as pressing the X.";
+        m["Cierre pedido a {0} de {1} ventanas."] = "Close requested for {0} of {1} windows.";
+        m["Coloca todas las ventanas de Roblox en cuadrícula, en el orden de la página Cuentas, en la pantalla donde está esta app"] = "Places every Roblox window in a grid, in the order of the Accounts page, on the screen this app is on";
+        m["Cierra todas las ventanas de Roblox como si pulsaras la X en cada una"] = "Closes every Roblox window as if you pressed the X on each one";
+        m["Ventanas e inicio"] = "Windows and startup";
+        m["Nombre de la cuenta en cada ventana de Roblox"] = "Account name on each Roblox window";
+        m["Cada ventana pasa a llamarse «Roblox · cuenta» en la barra de tareas y en Alt+Tab. Al desactivarlo o cerrar la app vuelven a llamarse «Roblox»."] = "Each window is renamed \"Roblox · account\" in the taskbar and Alt+Tab. When you turn it off or close the app they are called \"Roblox\" again.";
+        m["Abrir la app al iniciar Windows"] = "Open the app when Windows starts";
+        m["Se abre minimizada en la barra de tareas, con el antikick y las varias cuentas listos. Solo para tu usuario de Windows."] = "It opens minimized in the taskbar, with the anti-AFK and multi-instance ready. Only for your Windows user.";
+        m["Coloca todas las ventanas de Roblox en cuadrícula en la pantalla donde está esta app, en el orden de la página Cuentas (que puedes cambiar con las flechas)."] = "Places every Roblox window in a grid on the screen this app is on, in the order of the Accounts page (which you can change with the arrows).";
+        m["No se pudo cambiar"] = "Could not change it";
+        m["Windows no permitió modificar las apps de inicio."] = "Windows did not allow changing the startup apps.";
+        m["Ordenar por nombre"] = "Sort by name";
+        m["Ordenar"] = "Sort";
+        m["Las cuentas se ordenarán por su nombre (Alt 2 antes que Alt 10) y se perderá el orden que pusiste con las flechas. El antikick y «Organizar ventanas» seguirán el nuevo orden."] = "The accounts will be sorted by name (Alt 2 before Alt 10) and the order you set with the arrows will be lost. The anti-AFK and \"Arrange windows\" will follow the new order.";
+        m["Ordena las cuentas por nombre (Alt 2 antes que Alt 10). Con las flechas de cada cuenta pones el orden que quieras."] = "Sorts the accounts by name (Alt 2 before Alt 10). With each account's arrows you set any order you like.";
     }
 }

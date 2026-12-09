@@ -33,6 +33,8 @@ public partial class App : Application
     /// <summary>Argument used when the app restarts itself (language change); the new copy waits for the old one to exit.</summary>
     public const string RestartArgument = "--restart";
 
+    private bool _startMinimized;
+
     public App()
     {
         // Language first: App.xaml resources and every window read their texts when they are created.
@@ -73,6 +75,14 @@ public partial class App : Application
 
         if (!acquired)
         {
+            if (ActivateRunningCopy())
+            {
+                _singleInstance.Dispose();
+                _singleInstance = null;
+                Shutdown(0);
+                return;
+            }
+
             MessageBox.Show(L.T("Roblox Manager Ultimate ya se está ejecutando."), L.T("Roblox Manager Ultimate"), MessageBoxButton.OK, MessageBoxImage.Information);
             _singleInstance.Dispose();
             _singleInstance = null;
@@ -89,6 +99,7 @@ public partial class App : Application
             _logger.LogInformation("Inicio de Roblox Manager Ultimate {Version} (elevado: {Elevated})",
                 typeof(App).Assembly.GetName().Version, ElevationHelper.IsElevated);
             RegisterExceptionHandlers();
+            _startMinimized = e.Args.Contains(StartupRegistration.MinimizedArgument);
             Initialize();
         }
         catch (DatabaseFromNewerVersionException ex)
@@ -144,7 +155,6 @@ public partial class App : Application
         services.AddSingleton(sp => new MultiInstanceGuard(sp.GetRequiredService<ILogger<MultiInstanceGuard>>()));
         services.AddSingleton<AccountLauncher>();
         services.AddSingleton<AppProfileService>();
-        services.AddSingleton<ReconnectService>();
         services.AddSingleton<PlaytimeTracker>();
         services.AddSingleton<DiscordPresenceService>();
         services.AddSingleton(sp => new RobloxManager.Core.Updates.AppUpdater(sp.GetRequiredService<ILogger<RobloxManager.Core.Updates.AppUpdater>>()));
@@ -166,6 +176,7 @@ public partial class App : Application
         services.AddSingleton<PlaytimeViewModel>();
         services.AddSingleton<UpdateViewModel>();
         services.AddSingleton<AntiAfkViewModel>();
+        services.AddSingleton<RobloxWindowsViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
 
@@ -199,6 +210,7 @@ public partial class App : Application
         sp.GetRequiredService<AppProfileService>().PullIfNewer();
 
         sp.GetRequiredService<ProfilesViewModel>().Reload(); // profiles first: account cards show their profile name
+        sp.GetRequiredService<AccountRepository>().EnsureOrder(); // accounts from 1.4.x get a position (by name)
         sp.GetRequiredService<AccountsViewModel>().Reload();
         var settingsVm = sp.GetRequiredService<SettingsViewModel>();
         settingsVm.Load();
@@ -206,14 +218,19 @@ public partial class App : Application
 
         var window = sp.GetRequiredService<MainWindow>();
         MainWindow = window;
+        if (_startMinimized)
+        {
+            window.WindowState = WindowState.Minimized; // opened by Windows at sign-in ("Abrir con Windows")
+        }
+
         window.Show();
 
         sp.GetRequiredService<InstanceService>().Start();
-        sp.GetRequiredService<ReconnectService>().Start();
         sp.GetRequiredService<PlaytimeTracker>().Start();
         sp.GetRequiredService<DiscordPresenceService>().Start();
         sp.GetRequiredService<UpdateViewModel>().Start();
         sp.GetRequiredService<AntiAfkViewModel>().Start();
+        StartupRegistration.RefreshPathIfEnabled();
 
         if (store.Settings.MultiInstanceEnabled && sp.GetRequiredService<MultiInstanceGuard>().State == MultiInstanceState.BlockedByRunningRoblox)
         {
@@ -272,6 +289,30 @@ public partial class App : Application
         Dispatcher.ShutdownStarted += (_, _) => SafeShutdown();
     }
 
+    /// <summary>Opening the app again while it is already running brings the open window to the front instead of an error.</summary>
+    private static bool ActivateRunningCopy()
+    {
+        try
+        {
+            using var current = System.Diagnostics.Process.GetCurrentProcess();
+            foreach (var other in System.Diagnostics.Process.GetProcessesByName(current.ProcessName))
+            {
+                using (other)
+                {
+                    if (other.Id != current.Id && other.MainWindowHandle != IntPtr.Zero && WindowEnumerator.Focus(other.MainWindowHandle))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+        }
+
+        return false;
+    }
+
     /// <summary>Releases native resources (Job handles, PDH, ETW session) exactly once, even on fatal errors.</summary>
     private void SafeShutdown()
     {
@@ -284,6 +325,7 @@ public partial class App : Application
         try
         {
             _services.GetService<AntiAfkViewModel>()?.Stop(); // no clicks while closing
+            _services.GetService<RobloxWindowsViewModel>()?.RestoreTitles();
             _services.GetService<InstanceService>()?.Shutdown();
         }
         catch (Exception ex)

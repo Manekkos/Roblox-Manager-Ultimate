@@ -37,6 +37,14 @@
                         <TextBlock Text="{l:Tr 'Abrir Roblox'}" />
                     </StackPanel>
                 </Button>
+                <Button Command="{Binding Windows.ArrangeCommand}" Margin="0,0,8,0"
+                        ToolTip="{l:Tr 'Coloca todas las ventanas de Roblox en cuadrícula, en el orden de la página Cuentas, en la pantalla donde está esta app'}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xF0E2;" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,8,0" />
+                        <TextBlock Text="{l:Tr 'Organizar ventanas'}" />
+                    </StackPanel>
+                </Button>
+                <Button Content="{l:Tr 'Cerrar todas'}" Command="{Binding CloseAllCommand}" Margin="0,0,8,0" ToolTip="{l:Tr 'Cierra todas las ventanas de Roblox como si pulsaras la X en cada una'}" />
                 <Button Content="{l:Tr 'Login oficial'}" Command="{Binding OpenLoginCommand}" Margin="0,0,8,0" ToolTip="{l:Tr 'Abre roblox.com/login en tu navegador'}" />
                 <Button Style="{StaticResource IconButton}" Content="&#xE72C;" Command="{Binding RefreshCommand}" ToolTip="{l:Tr 'Actualizar ahora'}" />
             </StackPanel>
@@ -65,7 +73,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:InstanceItemViewModel}">
-                            <Border Style="{StaticResource HoverCard}" Width="372" Margin="7">
+                            <Border Style="{StaticResource HoverCard}" Width="380" Margin="7">
                                 <StackPanel>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -139,19 +147,19 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Orientation="Horizontal">
-                                            <Button Style="{StaticResource PrimaryButton}" Content="{l:Tr 'Configure'}" Padding="14,7"
+                                            <Button Style="{StaticResource PrimaryButton}" Content="{l:Tr 'Configure'}" Padding="12,7"
                                                     Command="{Binding DataContext.ConfigureCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                            <Button Content="{l:Tr 'Detalles'}" Margin="8,0,0,0" Padding="12,7"
+                                            <Button Content="{l:Tr 'Detalles'}" Margin="8,0,0,0" Padding="10,7"
                                                     Command="{Binding DataContext.OpenDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                            <Button Content="{l:Tr 'Optimizar'}" Margin="8,0,0,0" Padding="12,7" ToolTip="{l:Tr 'Calcular la configuración mínima de RAM/CPU para esta instancia'}"
+                                            <Button Content="{l:Tr 'Optimizar'}" Margin="8,0,0,0" Padding="10,7" ToolTip="{l:Tr 'Calcular la configuración mínima de RAM/CPU para esta instancia'}"
                                                     Command="{Binding DataContext.OptimizeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                            <Button Style="{StaticResource IconButton}" Content="&#xE8A7;" ToolTip="{l:Tr 'Mostrar ventana'}"
+                                            <Button Style="{StaticResource IconButton}" Padding="6" Content="&#xE8A7;" ToolTip="{l:Tr 'Mostrar ventana'}"
                                                     Command="{Binding DataContext.FocusCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                            <Button Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="{l:Tr 'Cerrar normalmente'}"
+                                            <Button Style="{StaticResource IconButton}" Padding="6" Content="&#xE711;" ToolTip="{l:Tr 'Cerrar normalmente'}"
                                                     Command="{Binding DataContext.CloseInstanceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                            <Button Style="{StaticResource IconButton}" Content="&#xE71A;" ToolTip="{l:Tr 'Forzar cierre (pide confirmación)'}" Foreground="{StaticResource DangerBrush}"
+                                            <Button Style="{StaticResource IconButton}" Padding="6" Content="&#xE71A;" ToolTip="{l:Tr 'Forzar cierre (pide confirmación)'}" Foreground="{StaticResource DangerBrush}"
                                                     Command="{Binding DataContext.ForceCloseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                         </StackPanel>
                                     </Grid>

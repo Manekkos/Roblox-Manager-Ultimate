@@ -16,8 +16,9 @@ public sealed partial class InstancesViewModel : ObservableObject
     private readonly MainNavigation _navigation;
 
     public InstancesViewModel(AppStore store, InstanceService service, LimitWorkflow workflow, DialogService dialogs,
-        ToastService toasts, MainNavigation navigation)
+        ToastService toasts, MainNavigation navigation, RobloxWindowsViewModel windows)
     {
+        Windows = windows;
         Store = store;
         _service = service;
         _workflow = workflow;
@@ -36,6 +37,9 @@ public sealed partial class InstancesViewModel : ObservableObject
     }
 
     public AppStore Store { get; }
+
+    /// <summary>"Organizar ventanas" and window titles.</summary>
+    public RobloxWindowsViewModel Windows { get; }
 
     public LimitEditorViewModel Editor { get; } = new();
 
@@ -217,6 +221,29 @@ public sealed partial class InstancesViewModel : ObservableObject
 
         var result = _service.RequestClose(item);
         _toasts.Show(result.Success ? L.T("Cerrando") : L.T("No se pudo cerrar"), result.Message, result.Success ? ToastKind.Info : ToastKind.Warning);
+    }
+
+    /// <summary>Normal close (same as pressing the X) of every Roblox window, after one confirmation.</summary>
+    [RelayCommand]
+    private void CloseAll()
+    {
+        var open = Store.Instances.Where(i => i.WindowHandle != IntPtr.Zero).ToList();
+        if (open.Count == 0)
+        {
+            _toasts.Show(L.T("Cerrar todas"), L.T("No hay ninguna ventana de Roblox abierta."), ToastKind.Info);
+            return;
+        }
+
+        if (!_dialogs.Confirm(L.T("Cerrar todas"),
+                L.Plural(open.Count, "¿Cerrar {0} ventana de Roblox? Recibirá la misma orden que al pulsar la X.",
+                    "¿Cerrar las {0} ventanas de Roblox? Recibirán la misma orden que al pulsar la X."),
+                L.T("Cerrar todas"), danger: true))
+        {
+            return;
+        }
+
+        int ok = open.Count(i => _service.RequestClose(i).Success);
+        _toasts.Show(L.T("Cerrando"), L.F("Cierre pedido a {0} de {1} ventanas.", ok, open.Count), ok == open.Count ? ToastKind.Info : ToastKind.Warning);
     }
 
     [RelayCommand]

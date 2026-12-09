@@ -30,8 +30,10 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public SettingsViewModel(AppStore store, SettingsRepository repo, PerformanceHistoryRepository history, MonitoringService monitor,
         GpuMonitor gpu, ToastService toasts, DialogService dialogs, AppPaths paths, AppDatabase db, MultiInstanceGuard multiInstance, AppProfileService appProfile,
-        DiscordPresenceService discord, InstanceService instances, UpdateViewModel updates, AntiAfkViewModel antiAfk, System.Windows.Threading.Dispatcher dispatcher)
+        DiscordPresenceService discord, InstanceService instances, UpdateViewModel updates, AntiAfkViewModel antiAfk, RobloxWindowsViewModel windows,
+        System.Windows.Threading.Dispatcher dispatcher)
     {
+        Windows = windows;
         Updates = updates;
         AntiAfk = antiAfk;
         _instances = instances;
@@ -57,6 +59,24 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Settings → Antikick card.</summary>
     public AntiAfkViewModel AntiAfk { get; }
+
+    /// <summary>Settings → Windows and startup card.</summary>
+    public RobloxWindowsViewModel Windows { get; }
+
+    /// <summary>"Abrir la app al iniciar Windows" (HKCU Run entry, applied immediately and not synced to other PCs).</summary>
+    public bool StartWithWindows
+    {
+        get => StartupRegistration.IsEnabled;
+        set
+        {
+            if (value != StartupRegistration.IsEnabled && !StartupRegistration.SetEnabled(value))
+            {
+                _toasts.Show(L.T("No se pudo cambiar"), L.T("Windows no permitió modificar las apps de inicio."), ToastKind.Error, 6);
+            }
+
+            OnPropertyChanged();
+        }
+    }
 
     public string DataFolder => _paths.Root;
 

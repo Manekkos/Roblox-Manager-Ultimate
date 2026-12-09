@@ -35,8 +35,8 @@ public sealed class Account
 
     public DateTime? LastLaunchUtc { get; set; }
 
-    /// <summary>Relaunch this account automatically if its instance disconnects or crashes.</summary>
-    public bool AutoReconnect { get; set; }
+    /// <summary>Position in the Accounts page (also the order the anti-AFK and "Organizar ventanas" follow).</summary>
+    public int SortOrder { get; set; }
 
     public string Title => string.IsNullOrWhiteSpace(Alias) ? (DisplayName ?? Username) : Alias!;
 }
@@ -190,6 +190,9 @@ public sealed class AppSettings
 
     /// <summary>Left clicks per window when the anti-AFK uses left clicks.</summary>
     public int AntiAfkClickCount { get; set; } = RobloxManager.Core.Processes.AntiAfkInput.DefaultClicks;
+
+    /// <summary>Rename each Roblox window to "Roblox · account" so the windows can be told apart in the taskbar and Alt+Tab.</summary>
+    public bool ShowAccountInWindowTitle { get; set; }
 
     public IReadOnlyList<string> GetTargetProcessNames() =>
         TargetProcessNames.Split(new[] { ';', ',', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

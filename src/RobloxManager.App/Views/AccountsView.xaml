@@ -45,6 +45,8 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <TextBox Width="180" Tag="{l:Tr 'Buscar cuenta…'}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" Margin="0,0,8,0" />
+                <Button Content="{l:Tr 'Ordenar por nombre'}" Command="{Binding SortByNameCommand}" Margin="0,0,8,0"
+                        ToolTip="{l:Tr 'Ordena las cuentas por nombre (Alt 2 antes que Alt 10). Con las flechas de cada cuenta pones el orden que quieras.'}" />
                 <Button Content="{l:Tr 'Comprobar sesiones'}" Command="{Binding CheckSessionsCommand}" Margin="0,0,8,0"
                         IsEnabled="{Binding IsBusy, Converter={StaticResource NotConverter}}" />
                 <Button Style="{StaticResource PrimaryButton}" Command="{Binding AddAccountCommand}">
@@ -117,14 +119,18 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanLaunch}" VerticalAlignment="Center" Margin="0,0,12,0"
+                            <TextBlock Text="{Binding Position}" Style="{StaticResource MutedText}" FontSize="12" MinWidth="18" TextAlignment="Right"
+                                       VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="{l:Tr 'Posición: el antikick y «Organizar ventanas» siguen este orden'}" />
+                            <CheckBox Grid.Column="1" IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanLaunch}" VerticalAlignment="Center" Margin="0,0,12,0"
                                       ToolTip="{l:Tr 'Marcar para «Jugar con las marcadas»'}" />
-                            <ContentPresenter Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource Avatar}" />
-                            <StackPanel Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <ContentPresenter Grid.Column="2" Content="{Binding}" ContentTemplate="{StaticResource Avatar}" />
+                            <StackPanel Grid.Column="3" Margin="14,0,0,0" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14.5" />
                                     <TextBlock Text="{Binding InstancesText}" Foreground="{StaticResource SuccessBrush}" FontSize="12" Margin="10,1,0,0" />
@@ -140,17 +146,19 @@
                                     <Border Style="{StaticResource Pill}" Margin="6,0,0,0" Padding="7,1">
                                         <TextBlock Text="{Binding ProfileName}" FontSize="10.5" />
                                     </Border>
-                                    <Border Style="{StaticResource Pill}" Margin="6,0,0,0" Padding="7,1" Background="{StaticResource SuccessSoftBrush}"
-                                            Visibility="{Binding AutoReconnect, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="{l:Tr 'Auto-reconexión'}" FontSize="10.5" />
-                                    </Border>
                                     <TextBlock Text="{Binding LastLaunchText}" Style="{StaticResource MutedText}" FontSize="10.5" Margin="8,1,0,0" />
                                 </StackPanel>
                             </StackPanel>
-                            <Button Grid.Column="3" Content="{l:Tr 'Iniciar sesión'}" Margin="0,0,8,0" Padding="12,7" VerticalAlignment="Center"
+                            <StackPanel Grid.Column="4" Orientation="Vertical" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <Button Style="{StaticResource IconButton}" Content="&#xE70E;" FontSize="11" Padding="6,3" ToolTip="{l:Tr 'Subir'}"
+                                        Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE70D;" FontSize="11" Padding="6,3" ToolTip="{l:Tr 'Bajar'}"
+                                        Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                            </StackPanel>
+                            <Button Grid.Column="5" Content="{l:Tr 'Iniciar sesión'}" Margin="0,0,8,0" Padding="12,7" VerticalAlignment="Center"
                                     Command="{Binding DataContext.ReloginCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
                                     Visibility="{Binding SessionKey, Converter={StaticResource NeedsLoginToVis}}" />
-                            <Button Grid.Column="4" Style="{StaticResource PrimaryButton}" Padding="16,7" VerticalAlignment="Center"
+                            <Button Grid.Column="6" Style="{StaticResource PrimaryButton}" Padding="16,7" VerticalAlignment="Center"
                                     Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
                                     IsEnabled="{Binding CanLaunch}">
                                 <StackPanel Orientation="Horizontal">
@@ -228,13 +236,6 @@
                         </Grid>
                         <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0"
                                    Text="{l:Tr 'Se aplica automáticamente a la instancia que se abra al pulsar «Jugar» con esta cuenta.'}" />
-
-                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding EditAutoReconnect}" Margin="0,14,0,0">
-                            <StackPanel>
-                                <TextBlock Text="{l:Tr 'Auto-reconectar'}" FontWeight="SemiBold" />
-                                <TextBlock Text="{l:Tr 'Si se desconecta, se congela o Roblox se cierra solo, vuelve a entrar al mismo juego. Si la cierras tú, no.'}" Style="{StaticResource MutedText}" FontSize="11" />
-                            </StackPanel>
-                        </CheckBox>
 
                         <TextBlock Text="{l:Tr 'Juego por defecto de esta cuenta'}" Style="{StaticResource LabelText}" Margin="0,14,0,5" />
                         <TextBox Text="{Binding EditDefaultPlace, UpdateSourceTrigger=PropertyChanged}" Tag="{l:Tr 'Place ID o enlace (opcional)'}" />

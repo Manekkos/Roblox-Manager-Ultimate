@@ -317,8 +317,17 @@ public sealed partial class AntiAfkViewModel : ObservableObject
     }
 }
 
-public sealed record AntiAfkIntervalOption(int Seconds, string Name);
+public sealed record AntiAfkIntervalOption(int Seconds, string Name)
+{
+    public override string ToString() => Name;
+}
 
-public sealed record AntiAfkActionOption(AntiAfkAction Action, string Name);
+public sealed record AntiAfkActionOption(AntiAfkAction Action, string Name)
+{
+    public override string ToString() => Name;
+}
 
-public sealed record AntiAfkClickOption(int Count, string Name);
+public sealed record AntiAfkClickOption(int Count, string Name)
+{
+    public override string ToString() => Name;
+}

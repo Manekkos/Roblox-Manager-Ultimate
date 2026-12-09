@@ -108,10 +108,11 @@ public sealed class PlaytimeAndDiscordTests : IDisposable
                 cmd.CommandText = m.Sql + $"; PRAGMA user_version = {m.Version};";
                 cmd.ExecuteNonQuery();
             }
+
+            // Inserted with the v6 columns (the repository writes columns added by later migrations).
+            accountId = Convert.ToInt64(c.Scalar("INSERT INTO Accounts (Username, CreatedAtUtc, UpdatedAtUtc) VALUES ('farmer', 0, 0); SELECT last_insert_rowid();"));
         }
 
-        var accounts = new AccountRepository(db, new ProtectedDataService());
-        accountId = accounts.Insert(new Account { Username = "farmer" }).Id;
         var instances = new InstanceRepository(db);
         var instance = instances.GetOrCreate(new ProcessIdentity(100, 1, @"C:\R\RobloxPlayerBeta.exe"));
         instances.SetAccount(instance.Id, accountId);
