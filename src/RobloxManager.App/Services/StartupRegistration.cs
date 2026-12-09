@@ -55,13 +55,36 @@ public static class StartupRegistration
     }
 
     /// <summary>If the entry exists but points to an older location (e.g. a moved portable copy), points it to this exe.</summary>
+    /// <summary>The program path inside a Run value: "\"C:\...\app.exe\" --minimized" → C:\...\app.exe.</summary>
+    internal static string RegisteredExe(string value)
+    {
+        value = value.Trim();
+        if (value.StartsWith('"'))
+        {
+            int end = value.IndexOf('"', 1);
+            return end > 1 ? value[1..end] : value.Trim('"');
+        }
+
+        int space = value.IndexOf(" --", StringComparison.Ordinal);
+        return space > 0 ? value[..space] : value;
+    }
+
     public static void RefreshPathIfEnabled()
     {
         try
         {
-            using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
-            if (key?.GetValue(ValueName) is string value && value.Length > 0 && !string.Equals(value, Command, StringComparison.OrdinalIgnoreCase))
+            // A developer test copy (RMU_DATA_DIR) never takes over the user's start-up entry.
+            if (Environment.GetEnvironmentVariable("RMU_DATA_DIR") is { Length: > 0 })
             {
+                return;
+            }
+
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            if (key?.GetValue(ValueName) is string value && value.Length > 0 && !string.Equals(value, Command, StringComparison.OrdinalIgnoreCase)
+                && !System.IO.File.Exists(RegisteredExe(value)))
+            {
+                // Only when the registered program is gone (the app was moved): another copy that is opened once
+                // (a portable ZIP, a second install) must not replace the one the user chose.
                 key.SetValue(ValueName, Command, RegistryValueKind.String);
             }
         }

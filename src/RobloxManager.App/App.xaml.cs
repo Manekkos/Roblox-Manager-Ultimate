@@ -21,8 +21,12 @@ namespace RobloxManager.App;
 
 public partial class App : Application
 {
-    private const string SingleInstanceMutexName = @"Local\RobloxManagerUltimate.SingleInstance";
-    private const string ShowWindowEventName = @"Local\RobloxManagerUltimate.ShowWindow";
+    // With RMU_DATA_DIR (developer test data) the copy is independent of the user's normal one.
+    private static readonly string InstanceSuffix = Environment.GetEnvironmentVariable("RMU_DATA_DIR") is { Length: > 0 } dev
+        ? "." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(dev.ToUpperInvariant())))[..12]
+        : string.Empty;
+    private static readonly string SingleInstanceMutexName = @"Local\RobloxManagerUltimate.SingleInstance" + InstanceSuffix;
+    private static readonly string ShowWindowEventName = @"Local\RobloxManagerUltimate.ShowWindow" + InstanceSuffix;
     private EventWaitHandle? _showWindowEvent;
 
     private Mutex? _singleInstance;
@@ -192,6 +196,8 @@ public partial class App : Application
         services.AddSingleton<RobloxWindowsViewModel>();
         services.AddSingleton<DisconnectAlertsViewModel>();
         services.AddSingleton<TrayService>();
+        services.AddSingleton<HotkeyService>();
+        services.AddSingleton<BackupService>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
 
@@ -240,6 +246,8 @@ public partial class App : Application
 
         window.Show();
         sp.GetRequiredService<TrayService>().Start();
+        sp.GetRequiredService<HotkeyService>().Start();
+        sp.GetRequiredService<BackupService>().Start();
         ListenForShowRequests();
         if (_startMinimized && store.Settings.KeepInTray)
         {
@@ -398,6 +406,7 @@ public partial class App : Application
         {
             _services.GetService<AntiAfkViewModel>()?.Stop(); // no clicks while closing
             _services.GetService<RobloxWindowsViewModel>()?.RestoreTitles();
+            _services.GetService<HotkeyService>()?.Dispose();
             _services.GetService<TrayService>()?.Dispose();
             _services.GetService<InstanceService>()?.Shutdown();
         }

@@ -28,11 +28,11 @@ public sealed class TrayService : IDisposable
     public void Start()
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add(L.T("Abrir Roblox Manager"), null, (_, _) => ShowMainWindow());
-        _antiAfkItem = new Forms.ToolStripMenuItem(L.T("Antikick")) { CheckOnClick = false };
+        menu.Items.Add(new Forms.ToolStripMenuItem(L.T("Abrir Roblox Manager"), null, (_, _) => ShowMainWindow()) { ShortcutKeyDisplayString = "Ctrl+Alt+R" });
+        _antiAfkItem = new Forms.ToolStripMenuItem(L.T("Antikick")) { CheckOnClick = false, ShortcutKeyDisplayString = "Ctrl+Alt+A" };
         _antiAfkItem.Click += (_, _) => _antiAfk.IsEnabled = !_antiAfk.IsEnabled;
         menu.Items.Add(_antiAfkItem);
-        menu.Items.Add(L.T("Organizar ventanas"), null, (_, _) => _windows.ArrangeCommand.Execute(null));
+        menu.Items.Add(new Forms.ToolStripMenuItem(L.T("Organizar ventanas"), null, (_, _) => _windows.ArrangeCommand.Execute(null)) { ShortcutKeyDisplayString = "Ctrl+Alt+O" });
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(L.T("Salir"), null, (_, _) => App.Exit());
         menu.Opening += (_, _) => _antiAfkItem.Checked = _antiAfk.IsEnabled;

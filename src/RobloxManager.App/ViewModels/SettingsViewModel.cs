@@ -31,8 +31,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     public SettingsViewModel(AppStore store, SettingsRepository repo, PerformanceHistoryRepository history, MonitoringService monitor,
         GpuMonitor gpu, ToastService toasts, DialogService dialogs, AppPaths paths, AppDatabase db, MultiInstanceGuard multiInstance, AppProfileService appProfile,
         DiscordPresenceService discord, InstanceService instances, UpdateViewModel updates, AntiAfkViewModel antiAfk, RobloxWindowsViewModel windows,
-        DisconnectAlertsViewModel alerts, System.Windows.Threading.Dispatcher dispatcher)
+        DisconnectAlertsViewModel alerts, HotkeyService hotkeys, BackupService backups, System.Windows.Threading.Dispatcher dispatcher)
     {
+        _hotkeys = hotkeys;
+        _backups = backups;
+        hotkeys.StatusChanged += (_, _) => OnPropertyChanged(nameof(HotkeysStatus));
+        backups.Changed += (_, _) => OnPropertyChanged(nameof(BackupInfo));
         Windows = windows;
         Alerts = alerts;
         Updates = updates;
@@ -80,6 +84,49 @@ public sealed partial class SettingsViewModel : ObservableObject
 
             OnPropertyChanged();
         }
+    }
+
+    private readonly HotkeyService _hotkeys;
+    private readonly BackupService _backups;
+
+    /// <summary>"Atajos de teclado globales" (saved and applied immediately).</summary>
+    public bool HotkeysEnabled
+    {
+        get => Store.Settings.GlobalHotkeysEnabled;
+        set
+        {
+            if (value == Store.Settings.GlobalHotkeysEnabled)
+            {
+                return;
+            }
+
+            Store.Settings.GlobalHotkeysEnabled = value;
+            _repo.Save(Store.Settings);
+            _hotkeys.Apply();
+            OnPropertyChanged();
+        }
+    }
+
+    public string HotkeysStatus => _hotkeys.Unavailable.Count == 0 ? string.Empty
+        : L.F("No disponible (lo usa otro programa): {0}", string.Join(", ", _hotkeys.Unavailable));
+
+    public string BackupInfo => _backups.LastBackupDay is { } day
+        ? L.F("Última copia: {0:d} · copias guardadas: {1} (se conservan las de los últimos 7 días).", day, _backups.Count)
+        : L.T("Todavía no hay ninguna copia.");
+
+    [RelayCommand]
+    private async Task BackupNowAsync()
+    {
+        string? error = await _backups.BackupNowAsync();
+        _toasts.Show(error is null ? L.T("Copia de seguridad creada") : L.T("No se pudo crear la copia"),
+            error ?? BackupInfo, error is null ? ToastKind.Success : ToastKind.Error, 6);
+    }
+
+    [RelayCommand]
+    private void OpenBackups()
+    {
+        System.IO.Directory.CreateDirectory(_backups.BackupDirectory);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_backups.BackupDirectory}\"") { UseShellExecute = true })?.Dispose();
     }
 
     public string DataFolder => _paths.Root;

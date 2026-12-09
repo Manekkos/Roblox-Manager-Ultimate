@@ -16,7 +16,7 @@ Gestor de escritorio para Windows 10/11 (x64) que detecta las instancias de Robl
 | `src/RobloxManager.Core` | Win32/Job Objects, detección de procesos, límites, GPU (PDH + DXGI + NVML), FPS (ETW), API pública de Roblox, DPAPI |
 | `src/RobloxManager.Data` | SQLite (Microsoft.Data.Sqlite), migraciones y repositorios |
 | `src/RobloxManager.App` | Interfaz WPF con MVVM (CommunityToolkit.Mvvm) y tema oscuro |
-| `tests/RobloxManager.Tests` | 146 pruebas automatizadas (xUnit) |
+| `tests/RobloxManager.Tests` | 149 pruebas automatizadas (xUnit) |
 | `tests/RobloxManager.TestHost` | Proceso auxiliar inofensivo sobre el que se prueban los límites |
 | `installer/RobloxManagerUltimate.iss` | Script de Inno Setup 6 |
 | `build.ps1` | Compila, prueba, publica y empaqueta |
@@ -100,7 +100,7 @@ Es la idea del «cap probe» de RobloxMultiHub (bajar el tope mientras se vigila
 - **Jugar:** pide un ticket a `auth.roblox.com/v1/authentication-ticket` (con el token CSRF que exige Roblox) y abre el cliente instalado con `roblox-player:` y ese ticket. Es el mismo flujo que usa la web al pulsar «Jugar».
 - **Destino:** acepta un Place ID, un enlace `roblox.com/games/…`, un enlace de servidor privado (`privateServerLinkCode`) y, opcionalmente, el JobId de un servidor concreto. Si se deja vacío, abre Roblox en la pantalla de inicio con esa cuenta.
 - **Sesión renovada:** si Roblox rota la cookie, se guarda la nueva. Si la sesión caduca o Roblox la cierra, la cuenta aparece como «Sesión caducada» y basta con «Iniciar sesión» otra vez.
-- **Varias cuentas:** marca varias y pulsa «Jugar con las marcadas». Se lanzan una tras otra, con una pausa configurable.
+- **Varias cuentas:** marca varias y pulsa «Jugar con las marcadas». Se lanzan una tras otra, con una pausa configurable. Las marcadas que **ya están jugando** (con su ventana de Roblox abierta) se saltan, porque abrirlas otra vez haría que Roblox expulsara la partida que ya tienen; así, tras una caída, puedes marcar todas y solo se abren las que faltan. «Jugar» en una cuenta que ya está jugando pide confirmación.
 - **Cada cuenta puede tener un perfil de RAM/CPU:** la instancia que se abre al pulsar «Jugar» se asocia sola a la cuenta y recibe sus límites.
 - Avatar, nombre y display name se obtienen de las API públicas de Roblox. El alias y las notas son locales, y las notas también van cifradas.
 - **Seguridad:** la sesión equivale a tener la cuenta abierta. Solo se envía a `*.roblox.com` por HTTPS, nunca se escribe en los registros ni se muestra en pantalla, y solo se descifra en el momento de lanzar. «Olvidar sesión» o «Eliminar» la borran del disco. Nunca se importan cookies de otros navegadores.
@@ -139,7 +139,12 @@ Es la idea del «cap probe» de RobloxMultiHub (bajar el tope mientras se vigila
 ### Ventanas de Roblox
 - **Organizar ventanas** (Instancias y Ajustes → Ventanas e inicio): coloca todas las ventanas de Roblox en cuadrícula en la pantalla donde está la app, en el orden de la página Cuentas. Elige el número de columnas que deja la imagen 16:9 más grande (12 ventanas en 1920×1080 → 4×3). Restaura las ventanas minimizadas o maximizadas, compensa el borde invisible de Windows 10/11 para que se toquen sin huecos y no quita el foco a la ventana que estás usando. Usa `SetWindowPos`, lo mismo que arrastrar una ventana.
 - **Nombre de la cuenta en cada ventana** (Ajustes, desactivado por defecto): cada ventana pasa a llamarse «Roblox · cuenta» en la barra de tareas y en Alt+Tab (`WM_SETTEXT`). Al desactivarlo o cerrar la app vuelven a llamarse «Roblox».
+- **Organizar solas las ventanas nuevas** (Ajustes → Ventanas e inicio, desactivado por defecto): cuando aparece una ventana de Roblox nueva, a los 5 s se organizan todas. Cada ventana nueva reinicia la cuenta atrás, así que al abrir 12 cuentas seguidas se organizan una sola vez al final. Las ventanas que ya estaban abiertas al iniciar la app no cuentan como nuevas.
 - **Cerrar todas** (Instancias): pide confirmación y cierra cada ventana como si pulsaras la X.
+
+### Atajos de teclado globales
+- Funcionan desde cualquier ventana, también con Roblox delante: **Ctrl+Alt+A** activa o desactiva el antikick (con aviso), **Ctrl+Alt+O** organiza las ventanas y **Ctrl+Alt+R** abre Roblox Manager (también desde la bandeja). También aparecen en el menú del icono de la bandeja.
+- Usan `RegisterHotKey`, la función de Windows para atajos globales; no leen el resto del teclado. Si otro programa ya usa uno, ese atajo se salta y Ajustes → Ventanas e inicio lo indica. Se pueden desactivar en el mismo sitio.
 
 ### Icono en la bandeja del sistema
 - Mientras la app está abierta tiene un icono junto al reloj. Clic: abre la ventana. Clic derecho: **Abrir Roblox Manager**, **Antikick** (activar/desactivar), **Organizar ventanas** y **Salir**. Al pasar el ratón muestra cuántas ventanas de Roblox hay y si el antikick está activo.
@@ -151,6 +156,7 @@ Es la idea del «cap probe» de RobloxMultiHub (bajar el tope mientras se vigila
 ### Abrir con Windows
 - **Ajustes → Ventanas e inicio → Abrir la app al iniciar Windows**: crea el valor `RobloxManagerUltimate` en `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (solo tu usuario, sin administrador; aparece en «Aplicaciones de inicio» de Windows). La app se abre minimizada en la barra de tareas, con el antikick y las varias cuentas como los dejaste.
 - No se sincroniza con el App Account (es de cada PC). El desinstalador borra ese valor.
+- Si mueves la app (copia portable), al abrirla desde el sitio nuevo se actualiza la ruta, pero solo cuando el programa registrado ya no existe: abrir una vez otra copia no le quita el sitio a la que elegiste.
 
 ### Playtime (horas jugadas)
 - Cuenta el tiempo de cada cuenta **mientras su instancia está dentro de un juego** (con ventana) y la app está abierta. Las instancias que solo están en la bandeja no cuentan, y cada cuenta se cuenta una vez aunque tenga varias instancias.
@@ -196,6 +202,8 @@ Toda la interfaz está en español e inglés. El instalador pregunta el idioma y
 - **Para publicar una versión:** sube `RobloxManagerUltimate-Setup-<versión>.exe` a una Release con la etiqueta `v<versión>` (por ejemplo `v1.5.0`). El instalador tiene que llamarse así para que la app lo reconozca.
 
 ### Base de datos
+**Copias de seguridad automáticas:** al abrir la app y cada hora mientras está abierta se comprueba si ya hay copia de hoy; si no, se hace una en `backups\data-AAAA-MM-DD.db` con la copia en caliente de SQLite (coherente aunque la app esté escribiendo) y se conservan las 7 más recientes. En Ajustes → Sistema y datos: fecha de la última copia, «Hacer copia ahora» y «Abrir copias». Para recuperar una: cierra la app del todo, copia el archivo a la carpeta de datos y renómbralo a `data.db`. Las copias contienen las mismas sesiones cifradas con DPAPI que `data.db`.
+
 Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de cambios), `Settings` y `PerformanceHistory`. La versión del esquema se controla con `PRAGMA user_version` y migraciones ordenadas. Si se encuentra una base de datos incompatible, se renombra a `data.backup-<fecha>.db` (nunca se borra) y se crea una nueva.
 
 ## Seguridad y estabilidad
@@ -206,7 +214,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - Se registran las excepciones no controladas, y al salir (incluso tras un error fatal) se liberan Jobs, PDH y la sesión ETW.
 - Los registros diarios están en `logs\` y no contienen secretos.
 
-## Pruebas (146, verificadas el 09/12/2026)
+## Pruebas (149, verificadas el 09/12/2026)
 - **Detección:** identidad estable, altas y bajas, procesos protegidos y PID reutilizados.
 - **RAM en uso (estilo RobloxMultiHub):** el tope mantiene la RAM bajo el límite sin administrador mientras el proceso sigue reservando memoria; el modo ligero cambia la prioridad según el foco; el optimizador encuentra el mínimo de un «juego» que usa 300 MB y deja el proceso como estaba; la migración 5 corrige límites peligrosos.
 - **RAM:** el límite estricto bloquea las asignaciones de verdad, se puede modificar y quitar, el límite del Job funciona, se pide confirmación por debajo del uso actual, «solo avisar» no impone nada y el Working Set se reporta como no estricto.
@@ -221,6 +229,8 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - **Idioma:** todos los textos de la interfaz tienen traducción al inglés con los mismos marcadores, no sobra ninguna traducción y el cambio de idioma cambia textos y formato de números. Los nombres en inglés de páginas y perfiles se muestran en español y los perfiles se guardan con su nombre original.
 - **Antikick:** orden de las ventanas según la página Cuentas (varias ventanas por cuenta, cuentas borradas y ventanas sin cuenta), frecuencia limitada por debajo de los 20 minutos de Roblox, número de clics izquierdos entre 1 y 10 y valores por defecto. Además se comprobó con dos ventanas reales (una minimizada): cada una recibió su clic derecho, su Espacio o sus 4 clics izquierdos exactos, la minimizada volvió a minimizarse y la ventana activa y el ratón quedaron como estaban. No se ha probado todavía con Roblox abierto.
 - **Bandeja del sistema (app real, con una carpeta de datos de prueba):** sin la opción, la X cierra la app; con la opción, la X y minimizar ocultan la ventana y la app sigue en marcha; al abrir la app otra vez, la ventana oculta vuelve al frente y la segunda copia se cierra sola.
+- **Copias de seguridad:** una copia por día con los datos completos (se comprueba abriéndola), nunca se queda un archivo a medias, se conservan las 7 más nuevas sin tocar otros archivos de la carpeta, y «Hacer copia ahora» sustituye la de ese día.
+- **Atajos, ventanas nuevas y saltar cuentas que ya juegan (app real, con datos de prueba):** los atajos se registran (en este PC Ctrl+Alt+M estaba ocupado por otro programa, por eso se usa Ctrl+Alt+R), el de abrir trae la ventana desde la bandeja y el del antikick lo cambia; la copia diaria se crea al abrir la app. No se ha probado todavía «Organizar solas» ni el salto de cuentas con ventanas reales de Roblox.
 - **Avisos de desconexión:** con líneas reales del registro de Roblox, un cambio de servidor no avisa, una desconexión real avisa una sola vez y solo pasados los 45 s, y una nueva caída tras volver a entrar avisa otra vez; una ventana congelada avisa a los 2 minutos, una vez por congelación; un cierre solo avisa si tenía ventana de juego, no lo pidió el usuario (Type 35) ni la app, y no era un Roblox de la bandeja. Webhook: solo direcciones oficiales de Discord (se rechazan http, otros dominios, otros puertos y rutas), mensaje JSON de máximo 2000 caracteres sin menciones, y los errores no incluyen la URL (contra un servidor simulado). No se ha probado todavía con una desconexión real de Roblox ni con un webhook real.
 - **Orden y ventanas:** las cuentas nuevas van al final, el orden guardado se mantiene al editar una cuenta, la migración 9 numera las cuentas existentes por nombre en orden natural (Alt 1, 2, 10) y apaga la antigua auto-reconexión, un orden manual no se vuelve a tocar y «Ordenar por nombre» lo restablece; la cuadrícula elige 4×3 para 12 ventanas en Full HD, cubre la pantalla sin huecos ni solapes y respeta monitores que no empiezan en 0,0. Además se comprobó con 4 ventanas reales (una minimizada y otra maximizada): quedaron exactamente en su celda, sin cambiar la ventana activa, y el título cambió a «Roblox · Main» y volvió a «Roblox». No se ha probado todavía con ventanas de Roblox.
 - **Actualizaciones:** lectura de etiquetas de versión, solo se aceptan Releases publicadas con un instalador de este repositorio (se rechazan borradores, pre-release, otros dominios u otros repositorios), notas separadas por idioma, argumentos del instalador según el tipo de instalación y descarga verificada (tamaño, SHA-256 y que sea un ejecutable) contra un servidor simulado. Además se probó de punta a punta contra GitHub: una copia marcada como 1.4.6 encontró la 1.4.7 publicada, mostró las preguntas y las novedades, descargó el instalador (SHA-256 verificado), cerró la app e instaló la 1.4.7.
@@ -235,7 +245,7 @@ Los límites destructivos solo se prueban sobre `RobloxManager.TestHost.exe`, nu
 - **Instalador:** se compila correctamente, pero no se ha ejecutado una instalación completa durante el desarrollo.
 
 ## Diagnóstico para desarrolladores
-Si defines `RMU_DATA_DIR=<carpeta>`, la aplicación usa esa carpeta para la base de datos y los registros en lugar de `%LOCALAPPDATA%\RobloxManagerUltimate` (para probar sin tocar los datos reales).
+Si defines `RMU_DATA_DIR=<carpeta>`, la aplicación usa esa carpeta para la base de datos y los registros en lugar de `%LOCALAPPDATA%\RobloxManagerUltimate` (para probar sin tocar los datos reales). Esa copia funciona aparte de la normal (puede estar abierta a la vez) y nunca cambia la entrada de «Abrir con Windows».
 
 Si defines `RMU_SNAPSHOT_DIR=<carpeta>`, la aplicación guarda una captura PNG de cada página, y de las páginas largas una por cada pantalla hacia abajo (útil para revisar la interfaz automáticamente).
 

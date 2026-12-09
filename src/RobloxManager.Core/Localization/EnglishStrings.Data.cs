@@ -653,6 +653,29 @@ internal static partial class EnglishStrings
         m["Haz clic para abrir Roblox Manager."] = "Click to open Roblox Manager.";
         m["Al cerrar o minimizar, seguir en la bandeja del sistema"] = "When closed or minimized, stay in the system tray";
         m["La X y el botón de minimizar la dejan junto al reloj y el antikick y los avisos siguen funcionando. Para cerrarla del todo: clic derecho en su icono → Salir."] = "The X and the minimize button leave it next to the clock, and the anti-AFK and alerts keep working. To close it completely: right-click its icon → Exit.";
+
+        // ---- 1.5.2: shortcuts, backups, auto-arrange, skip accounts already playing ----
+        m["Cambiado con Ctrl+Alt+A."] = "Changed with Ctrl+Alt+A.";
+        m["Esta cuenta ya está jugando"] = "This account is already playing";
+        m["{0} ya tiene una ventana de Roblox abierta. Si la abres otra vez, Roblox expulsará la partida que ya tienes. ¿Abrirla de todos modos?"] = "{0} already has a Roblox window open. If you open it again, Roblox will kick the game you already have. Open it anyway?";
+        m["Abrir otra vez"] = "Open again";
+        m["Ya están jugando"] = "Already playing";
+        m["Todas las cuentas marcadas ya tienen su ventana de Roblox abierta."] = "Every checked account already has its Roblox window open.";
+        m["{0} ya estaba jugando y no se ha vuelto a abrir."] = "{0} was already playing and was not opened again.";
+        m["{0} ya estaban jugando y no se han vuelto a abrir."] = "{0} were already playing and were not opened again.";
+        m["No disponible (lo usa otro programa): {0}"] = "Not available (used by another program): {0}";
+        m["Última copia: {0:d} · copias guardadas: {1} (se conservan las de los últimos 7 días)."] = "Last backup: {0:d} · backups saved: {1} (the last 7 days are kept).";
+        m["Todavía no hay ninguna copia."] = "No backup yet.";
+        m["Copia de seguridad creada"] = "Backup created";
+        m["No se pudo crear la copia"] = "Could not create the backup";
+        m["Organizar solas las ventanas nuevas"] = "Arrange new windows automatically";
+        m["Cuando se abre una ventana de Roblox, a los 5 segundos se colocan todas en cuadrícula. Si abres varias cuentas seguidas, se organizan una sola vez al final."] = "When a Roblox window opens, after 5 seconds all of them are placed in a grid. If you open several accounts in a row, they are arranged only once at the end.";
+        m["Atajos de teclado globales"] = "Global keyboard shortcuts";
+        m["Funcionan desde cualquier ventana, también dentro de Roblox: Ctrl+Alt+A activa o desactiva el antikick, Ctrl+Alt+O organiza las ventanas y Ctrl+Alt+R abre Roblox Manager."] = "They work from any window, also inside Roblox: Ctrl+Alt+A turns the anti-AFK on or off, Ctrl+Alt+O arranges the windows and Ctrl+Alt+R opens Roblox Manager.";
+        m["Copias de seguridad automáticas"] = "Automatic backups";
+        m["Una copia al día de tus cuentas, ajustes y horas. Para recuperar una: cierra la app del todo, copia el archivo de la copia a la carpeta de datos y renómbralo a data.db."] = "One copy a day of your accounts, settings and hours. To restore one: close the app completely, copy the backup file into the data folder and rename it to data.db.";
+        m["Hacer copia ahora"] = "Back up now";
+        m["Abrir copias"] = "Open backups";
         m["Medición de FPS desactivada."] = "FPS measurement disabled.";
         m["La medición de FPS usa ETW (como PresentMon) y requiere ejecutar la aplicación como administrador."] = "FPS measurement uses ETW (like PresentMon) and requires running the app as administrator.";
         m["Iniciando sesión ETW…"] = "Starting ETW session…";

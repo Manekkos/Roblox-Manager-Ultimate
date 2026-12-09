@@ -344,6 +344,13 @@ public sealed partial class AccountsViewModel : ObservableObject
             return;
         }
 
+        if (IsInGame(item) && !_dialogs.Confirm(L.T("Esta cuenta ya está jugando"),
+                L.F("{0} ya tiene una ventana de Roblox abierta. Si la abres otra vez, Roblox expulsará la partida que ya tienes. ¿Abrirla de todos modos?", item.Title),
+                L.T("Abrir otra vez")))
+        {
+            return;
+        }
+
         item.IsBusy = true;
         try
         {
@@ -364,10 +371,19 @@ public sealed partial class AccountsViewModel : ObservableObject
     [RelayCommand]
     private async Task LaunchCheckedAsync()
     {
-        var list = Items.Where(i => i.IsChecked && i.CanLaunch).ToList();
-        if (list.Count == 0)
+        var marked = Items.Where(i => i.IsChecked && i.CanLaunch).ToList();
+        if (marked.Count == 0)
         {
             _toasts.Show(L.T("Ninguna cuenta marcada"), L.T("Marca las casillas de las cuentas (con sesión guardada) que quieres abrir."), ToastKind.Info);
+            return;
+        }
+
+        // Accounts already in a game are skipped: opening them again would make Roblox kick the running game.
+        var list = marked.Where(i => !IsInGame(i)).ToList();
+        int skipped = marked.Count - list.Count;
+        if (list.Count == 0)
+        {
+            _toasts.Show(L.T("Ya están jugando"), L.T("Todas las cuentas marcadas ya tienen su ventana de Roblox abierta."), ToastKind.Info);
             return;
         }
 
@@ -402,7 +418,8 @@ public sealed partial class AccountsViewModel : ObservableObject
                 }
             }
 
-            LaunchStatus = L.F("{0} de {1} cuentas lanzadas.", ok, list.Count);
+            LaunchStatus = L.F("{0} de {1} cuentas lanzadas.", ok, list.Count)
+                           + (skipped > 0 ? " " + L.Plural(skipped, "{0} ya estaba jugando y no se ha vuelto a abrir.", "{0} ya estaban jugando y no se han vuelto a abrir.") : string.Empty);
             _toasts.Show(L.T("Lanzamiento múltiple"), LaunchStatus, ok == list.Count ? ToastKind.Success : ToastKind.Warning);
         }
         finally
@@ -411,6 +428,10 @@ public sealed partial class AccountsViewModel : ObservableObject
             Reload();
         }
     }
+
+    /// <summary>The account has a Roblox client with a game window (a client only in the tray is not playing).</summary>
+    private bool IsInGame(AccountItemViewModel item) =>
+        Store.Instances.Any(i => i.AccountId == item.Id && i.WindowHandle != IntPtr.Zero);
 
     [RelayCommand]
     private void ToggleCheckAll()

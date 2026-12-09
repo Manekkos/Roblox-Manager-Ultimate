@@ -25,6 +25,10 @@ public sealed partial class RobloxWindowsViewModel : ObservableObject
     private readonly Dictionary<IntPtr, string> _renamed = new();
     private bool _titleWorkRunning;
 
+    /// <summary>Roblox windows seen in the last snapshot (null until the first one: windows already open don't count as new).</summary>
+    private HashSet<IntPtr>? _knownWindows;
+    private readonly System.Windows.Threading.DispatcherTimer _autoArrange = new() { Interval = TimeSpan.FromSeconds(5) };
+
     public RobloxWindowsViewModel(AppStore store, SettingsRepository settings, InstanceService instances, ToastService toasts,
         ILogger<RobloxWindowsViewModel> logger)
     {
@@ -33,7 +37,49 @@ public sealed partial class RobloxWindowsViewModel : ObservableObject
         _instances = instances;
         _toasts = toasts;
         _logger = logger;
-        store.SnapshotApplied += (_, _) => UpdateTitles();
+        store.SnapshotApplied += (_, _) =>
+        {
+            UpdateTitles();
+            WatchForNewWindows();
+        };
+        _autoArrange.Tick += async (_, _) =>
+        {
+            _autoArrange.Stop();
+            if (_store.Settings.AutoArrangeWindows)
+            {
+                await ArrangeCoreAsync(quiet: true);
+            }
+        };
+    }
+
+    /// <summary>"Organizar solas las ventanas nuevas" (saved immediately).</summary>
+    public bool AutoArrange
+    {
+        get => _store.Settings.AutoArrangeWindows;
+        set
+        {
+            if (value == _store.Settings.AutoArrangeWindows)
+            {
+                return;
+            }
+
+            _store.Settings.AutoArrangeWindows = value;
+            _settings.Save(_store.Settings);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>A new Roblox window (re)starts a 5 s countdown, so launching 12 accounts in a row arranges once at the end.</summary>
+    private void WatchForNewWindows()
+    {
+        var now = _store.Instances.Where(i => i.WindowHandle != IntPtr.Zero).Select(i => i.WindowHandle).ToHashSet();
+        bool appeared = _knownWindows is not null && now.Any(h => !_knownWindows.Contains(h));
+        _knownWindows = now;
+        if (appeared && _store.Settings.AutoArrangeWindows)
+        {
+            _autoArrange.Stop();
+            _autoArrange.Start();
+        }
     }
 
     /// <summary>Saved immediately (like the anti-AFK switch).</summary>
@@ -84,12 +130,18 @@ public sealed partial class RobloxWindowsViewModel : ObservableObject
             i => _instances.GetAccountId(i.Key), i => i.StartedLocal, i => i.WindowHandle != IntPtr.Zero);
 
     [RelayCommand]
-    private async Task ArrangeAsync()
+    private Task ArrangeAsync() => ArrangeCoreAsync(quiet: false);
+
+    private async Task ArrangeCoreAsync(bool quiet)
     {
         var windows = OrderedWithWindow().Select(i => i.WindowHandle).ToList();
         if (windows.Count == 0)
         {
-            _toasts.Show(L.T("Organizar ventanas"), L.T("No hay ninguna ventana de Roblox abierta."), ToastKind.Info);
+            if (!quiet)
+            {
+                _toasts.Show(L.T("Organizar ventanas"), L.T("No hay ninguna ventana de Roblox abierta."), ToastKind.Info);
+            }
+
             return;
         }
 
@@ -97,6 +149,11 @@ public sealed partial class RobloxWindowsViewModel : ObservableObject
         var area = RobloxWindowTools.WorkAreaOf(appWindow);
         int moved = await Task.Run(() => RobloxWindowTools.Arrange(windows, area));
         _logger.LogInformation("Ventanas organizadas: {Moved} de {Total} en {Area}", moved, windows.Count, area);
+        if (quiet && moved == windows.Count)
+        {
+            return;
+        }
+
         _toasts.Show(L.T("Ventanas organizadas"),
             L.F("{0} de {1} ventanas colocadas en cuadrícula, en el orden de la página Cuentas.", moved, windows.Count),
             moved == windows.Count ? ToastKind.Success : ToastKind.Warning, 5);

@@ -200,6 +200,12 @@ public sealed class AppSettings
     /// <summary>Closing (X) or minimizing the window leaves the app running in the system tray (anti-AFK and alerts keep working).</summary>
     public bool KeepInTray { get; set; }
 
+    /// <summary>Ctrl+Alt+A / O / M work from any window (also from inside Roblox).</summary>
+    public bool GlobalHotkeysEnabled { get; set; } = true;
+
+    /// <summary>Arrange the Roblox windows by themselves a few seconds after a new one opens.</summary>
+    public bool AutoArrangeWindows { get; set; }
+
     public bool DisconnectAlertSound { get; set; } = true;
 
     /// <summary>Optional Discord webhook (https://discord.com/api/webhooks/…) that also receives the alerts. Empty = none.</summary>
