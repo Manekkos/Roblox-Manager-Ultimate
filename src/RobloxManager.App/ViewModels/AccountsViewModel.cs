@@ -58,9 +58,10 @@ public sealed partial class AccountsViewModel : ObservableObject
     private readonly ToastService _toasts;
 
     public AccountsViewModel(AppStore store, AccountRepository repo, AccountLauncher launcher, InstanceService instances,
-        DialogService dialogs, ToastService toasts)
+        DialogService dialogs, ToastService toasts, RobloxWindowsViewModel windows)
     {
         Store = store;
+        Windows = windows;
         _repo = repo;
         _launcher = launcher;
         _instances = instances;
@@ -70,6 +71,9 @@ public sealed partial class AccountsViewModel : ObservableObject
     }
 
     public AppStore Store { get; }
+
+    /// <summary>"Abrir en": the monitor for the Roblox windows.</summary>
+    public RobloxWindowsViewModel Windows { get; }
 
     public ObservableCollection<AccountItemViewModel> Items { get; } = new();
 

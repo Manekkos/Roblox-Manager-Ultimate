@@ -676,6 +676,18 @@ internal static partial class EnglishStrings
         m["Una copia al día de tus cuentas, ajustes y horas. Para recuperar una: cierra la app del todo, copia el archivo de la copia a la carpeta de datos y renómbralo a data.db."] = "One copy a day of your accounts, settings and hours. To restore one: close the app completely, copy the backup file into the data folder and rename it to data.db.";
         m["Hacer copia ahora"] = "Back up now";
         m["Abrir copias"] = "Open backups";
+
+        // ---- 1.5.3: choose the monitor ----
+        m["Automático (donde lo abra Roblox)"] = "Automatic (wherever Roblox opens)";
+        m["Monitor {0}"] = "Monitor {0}";
+        m["(principal)"] = "(main)";
+        m["Monitor elegido (desconectado ahora)"] = "Chosen monitor (not connected now)";
+        m["Abrir en:"] = "Open on:";
+        m["Identificar"] = "Identify";
+        m["Muestra el número de cada monitor en su pantalla durante 3 segundos"] = "Shows each monitor's number on its screen for 3 seconds";
+        m["Monitor donde se abren las ventanas de Roblox. Puedes cambiarlo entre una cuenta y otra; las que ya están abiertas no se mueven."] = "Monitor where the Roblox windows open. You can change it between one account and the next; the ones already open don't move.";
+        m["Las cuentas que abras desde ahora salen en ese monitor. «Organizar ventanas» también lo usa."] = "Accounts you open from now on appear on that monitor. \"Arrange windows\" uses it too.";
+        m["Monitor para las ventanas de Roblox"] = "Monitor for the Roblox windows";
         m["Medición de FPS desactivada."] = "FPS measurement disabled.";
         m["La medición de FPS usa ETW (como PresentMon) y requiere ejecutar la aplicación como administrador."] = "FPS measurement uses ETW (like PresentMon) and requires running the app as administrator.";
         m["Iniciando sesión ETW…"] = "Starting ETW session…";
@@ -890,14 +902,14 @@ internal static partial class EnglishStrings
         m["¿Cerrar {0} ventana de Roblox? Recibirá la misma orden que al pulsar la X."] = "Close {0} Roblox window? It will get the same command as pressing the X.";
         m["¿Cerrar las {0} ventanas de Roblox? Recibirán la misma orden que al pulsar la X."] = "Close the {0} Roblox windows? They will get the same command as pressing the X.";
         m["Cierre pedido a {0} de {1} ventanas."] = "Close requested for {0} of {1} windows.";
-        m["Coloca todas las ventanas de Roblox en cuadrícula, en el orden de la página Cuentas, en la pantalla donde está esta app"] = "Places every Roblox window in a grid, in the order of the Accounts page, on the screen this app is on";
+        m["Coloca todas las ventanas de Roblox en cuadrícula, en el orden de la página Cuentas, en el monitor elegido (en automático, en el que está esta app)"] = "Places every Roblox window in a grid, in the order of the Accounts page, on the chosen monitor (on automatic, the one this app is on)";
         m["Cierra todas las ventanas de Roblox como si pulsaras la X en cada una"] = "Closes every Roblox window as if you pressed the X on each one";
         m["Ventanas e inicio"] = "Windows and startup";
         m["Nombre de la cuenta en cada ventana de Roblox"] = "Account name on each Roblox window";
         m["Cada ventana pasa a llamarse «Roblox · cuenta» en la barra de tareas y en Alt+Tab. Al desactivarlo o cerrar la app vuelven a llamarse «Roblox»."] = "Each window is renamed \"Roblox · account\" in the taskbar and Alt+Tab. When you turn it off or close the app they are called \"Roblox\" again.";
         m["Abrir la app al iniciar Windows"] = "Open the app when Windows starts";
         m["Se abre minimizada en la barra de tareas, con el antikick y las varias cuentas listos. Solo para tu usuario de Windows."] = "It opens minimized in the taskbar, with the anti-AFK and multi-instance ready. Only for your Windows user.";
-        m["Coloca todas las ventanas de Roblox en cuadrícula en la pantalla donde está esta app, en el orden de la página Cuentas (que puedes cambiar con las flechas)."] = "Places every Roblox window in a grid on the screen this app is on, in the order of the Accounts page (which you can change with the arrows).";
+        m["Coloca todas las ventanas de Roblox en cuadrícula en el monitor elegido (en automático, en el que está esta app), en el orden de la página Cuentas (que puedes cambiar con las flechas)."] = "Places every Roblox window in a grid on the chosen monitor (on automatic, the one this app is on), in the order of the Accounts page (which you can change with the arrows).";
         m["No se pudo cambiar"] = "Could not change it";
         m["Windows no permitió modificar las apps de inicio."] = "Windows did not allow changing the startup apps.";
         m["Ordenar por nombre"] = "Sort by name";

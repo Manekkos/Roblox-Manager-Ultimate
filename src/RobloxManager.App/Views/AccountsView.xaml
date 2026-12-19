@@ -82,11 +82,25 @@
                     </Button>
                 </Grid>
                 <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="320" />
+                        <ColumnDefinition Width="380" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Row="1" Text="{l:Tr 'Abrir en:'}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="2,8,10,0" />
+                    <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" DisplayMemberPath="Name"
+                              ItemsSource="{Binding Windows.MonitorOptions}" SelectedItem="{Binding Windows.SelectedMonitor, Mode=TwoWay}"
+                              ToolTip="{l:Tr 'Monitor donde se abren las ventanas de Roblox. Puedes cambiarlo entre una cuenta y otra; las que ya están abiertas no se mueven.'}" />
+                    <DockPanel Grid.Row="1" Grid.Column="2" Margin="8,8,0,0">
+                        <Button Content="{l:Tr 'Identificar'}" Command="{Binding Windows.IdentifyMonitorsCommand}"
+                                ToolTip="{l:Tr 'Muestra el número de cada monitor en su pantalla durante 3 segundos'}" />
+                        <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="12,0,0,0" FontSize="11" TextWrapping="Wrap"
+                                   Text="{l:Tr 'Las cuentas que abras desde ahora salen en ese monitor. «Organizar ventanas» también lo usa.'}" />
+                    </DockPanel>
                     <TextBlock Text="{l:Tr 'Unirse al servidor de:'}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="2,0,10,0" />
                     <ComboBox Grid.Column="1" ItemsSource="{Binding Store.Instances}" SelectedItem="{Binding JoinFromInstance}"
                               ToolTip="{l:Tr 'Elige una instancia abierta (p. ej. tu Main): se rellenan el juego y el servidor para que tus alts entren al mismo'}">

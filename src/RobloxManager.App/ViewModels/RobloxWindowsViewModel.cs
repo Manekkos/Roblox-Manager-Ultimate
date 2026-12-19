@@ -9,8 +9,14 @@ using RobloxManager.Data.Repositories;
 
 namespace RobloxManager.App.ViewModels;
 
+/// <summary>An entry of the "Abrir en" list. Id "" = automatic.</summary>
+public sealed record MonitorOption(string Id, string Name)
+{
+    public override string ToString() => Name;
+}
+
 /// <summary>
-/// The open Roblox windows as a group: tile them in a grid ("Organizar ventanas") and show each account's name in its
+/// The open Roblox windows as a group: choose their monitor, tile them in a grid ("Organizar ventanas") and show each account's name in its
 /// window title, so twelve windows called "Roblox" can be told apart in the taskbar and Alt+Tab.
 /// </summary>
 public sealed partial class RobloxWindowsViewModel : ObservableObject
@@ -50,6 +56,90 @@ public sealed partial class RobloxWindowsViewModel : ObservableObject
                 await ArrangeCoreAsync(quiet: true);
             }
         };
+        _monitorOptions = BuildMonitorOptions();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Application.Current?.Dispatcher.BeginInvoke(RefreshMonitors);
+    }
+
+    // ---------------- Monitor ----------------
+
+    private IReadOnlyList<MonitorOption> _monitorOptions;
+
+    /// <summary>"Automático" and every connected monitor (plus the chosen one if it is unplugged now).</summary>
+    public IReadOnlyList<MonitorOption> MonitorOptions => _monitorOptions;
+
+    /// <summary>Monitor where the accounts open (saved immediately; used from the next window on).</summary>
+    public MonitorOption? SelectedMonitor
+    {
+        get => _monitorOptions.FirstOrDefault(o => string.Equals(o.Id, _store.Settings.RobloxMonitorId, StringComparison.OrdinalIgnoreCase)) ?? _monitorOptions[0];
+        set
+        {
+            if (value is null || value.Id == _store.Settings.RobloxMonitorId) // null: the list is being replaced
+            {
+                return;
+            }
+
+            _store.Settings.RobloxMonitorId = value.Id;
+            _settings.Save(_store.Settings);
+            _logger.LogInformation("Monitor para Roblox: {Monitor}", value.Name);
+            OnPropertyChanged();
+        }
+    }
+
+    private static string Describe(ScreenMonitor m)
+    {
+        string text = L.F("Monitor {0}", m.Number) + $" · {m.Bounds.Width}×{m.Bounds.Height}";
+        text += m.RefreshRate > 0 ? $" · {m.RefreshRate} Hz" : string.Empty;
+        text += m.Name.Length > 0 ? $" · {m.Name}" : string.Empty;
+        return m.IsPrimary ? text + " " + L.T("(principal)") : text;
+    }
+
+    private IReadOnlyList<MonitorOption> BuildMonitorOptions()
+    {
+        var monitors = ScreenMonitors.All();
+        var options = new List<MonitorOption> { new(string.Empty, L.T("Automático (donde lo abra Roblox)")) };
+        options.AddRange(monitors.Select(m => new MonitorOption(m.Id, Describe(m))));
+        string chosen = _store.Settings.RobloxMonitorId;
+        if (!string.IsNullOrEmpty(chosen) && ScreenMonitors.Find(monitors, chosen) is null)
+        {
+            options.Add(new MonitorOption(chosen, L.T("Monitor elegido (desconectado ahora)")));
+        }
+
+        return options;
+    }
+
+    /// <summary>A monitor was plugged in, unplugged or changed its resolution.</summary>
+    private void RefreshMonitors()
+    {
+        _monitorOptions = BuildMonitorOptions();
+        OnPropertyChanged(nameof(MonitorOptions));
+        OnPropertyChanged(nameof(SelectedMonitor));
+    }
+
+    [RelayCommand]
+    private void IdentifyMonitors() => MonitorIdentifier.Show(ScreenMonitors.All(), Describe);
+
+    /// <summary>The chosen monitor as it is now; null when automatic or unplugged.</summary>
+    private ScreenMonitor? ChosenMonitor() =>
+        string.IsNullOrEmpty(_store.Settings.RobloxMonitorId) ? null : ScreenMonitors.Find(ScreenMonitors.All(), _store.Settings.RobloxMonitorId);
+
+    /// <summary>Moves windows that just opened to the chosen monitor. Checked again after 3 s, because Roblox puts its window back
+    /// where it was last time while it loads. Later the user can drag them anywhere: they are not moved again.</summary>
+    private async Task OpenOnChosenMonitorAsync(IReadOnlyList<IntPtr> windows)
+    {
+        for (int pass = 0; pass < 2; pass++)
+        {
+            if (ChosenMonitor() is not { } monitor)
+            {
+                return;
+            }
+
+            int placed = await Task.Run(() => windows.Count(w => RobloxWindowTools.MoveToMonitor(w, monitor)));
+            if (pass == 0)
+            {
+                _logger.LogInformation("Ventanas nuevas en el monitor {Number}: {Placed} de {Total}", monitor.Number, placed, windows.Count);
+                await Task.Delay(TimeSpan.FromSeconds(3));
+            }
+        }
     }
 
     /// <summary>"Organizar solas las ventanas nuevas" (saved immediately).</summary>
@@ -73,9 +163,15 @@ public sealed partial class RobloxWindowsViewModel : ObservableObject
     private void WatchForNewWindows()
     {
         var now = _store.Instances.Where(i => i.WindowHandle != IntPtr.Zero).Select(i => i.WindowHandle).ToHashSet();
-        bool appeared = _knownWindows is not null && now.Any(h => !_knownWindows.Contains(h));
+        var appeared = _knownWindows is null ? new List<IntPtr>() : now.Where(h => !_knownWindows.Contains(h)).ToList();
         _knownWindows = now;
-        if (appeared && _store.Settings.AutoArrangeWindows)
+        if (appeared.Count == 0)
+        {
+            return;
+        }
+
+        _ = OpenOnChosenMonitorAsync(appeared);
+        if (_store.Settings.AutoArrangeWindows)
         {
             _autoArrange.Stop();
             _autoArrange.Start();
@@ -146,7 +242,7 @@ public sealed partial class RobloxWindowsViewModel : ObservableObject
         }
 
         IntPtr appWindow = Application.Current.MainWindow is { } main ? new WindowInteropHelper(main).Handle : IntPtr.Zero;
-        var area = RobloxWindowTools.WorkAreaOf(appWindow);
+        var area = ChosenMonitor()?.WorkArea ?? RobloxWindowTools.WorkAreaOf(appWindow);
         int moved = await Task.Run(() => RobloxWindowTools.Arrange(windows, area));
         _logger.LogInformation("Ventanas organizadas: {Moved} de {Total} en {Area}", moved, windows.Count, area);
         if (quiet && moved == windows.Count)

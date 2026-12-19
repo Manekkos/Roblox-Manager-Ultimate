@@ -200,11 +200,15 @@ public sealed class AppSettings
     /// <summary>Closing (X) or minimizing the window leaves the app running in the system tray (anti-AFK and alerts keep working).</summary>
     public bool KeepInTray { get; set; }
 
-    /// <summary>Ctrl+Alt+A / O / M work from any window (also from inside Roblox).</summary>
+    /// <summary>Ctrl+Alt+A / O / R work from any window (also from inside Roblox).</summary>
     public bool GlobalHotkeysEnabled { get; set; } = true;
 
     /// <summary>Arrange the Roblox windows by themselves a few seconds after a new one opens.</summary>
     public bool AutoArrangeWindows { get; set; }
+
+    /// <summary>Monitor where new Roblox windows open and are arranged (<c>ScreenMonitor.Id</c>). Empty = wherever Roblox opens them.
+    /// Belongs to this PC, so it is not part of the synced profile.</summary>
+    public string RobloxMonitorId { get; set; } = string.Empty;
 
     public bool DisconnectAlertSound { get; set; } = true;
 

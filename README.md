@@ -16,7 +16,7 @@ Gestor de escritorio para Windows 10/11 (x64) que detecta las instancias de Robl
 | `src/RobloxManager.Core` | Win32/Job Objects, detección de procesos, límites, GPU (PDH + DXGI + NVML), FPS (ETW), API pública de Roblox, DPAPI |
 | `src/RobloxManager.Data` | SQLite (Microsoft.Data.Sqlite), migraciones y repositorios |
 | `src/RobloxManager.App` | Interfaz WPF con MVVM (CommunityToolkit.Mvvm) y tema oscuro |
-| `tests/RobloxManager.Tests` | 149 pruebas automatizadas (xUnit) |
+| `tests/RobloxManager.Tests` | 160 pruebas automatizadas (xUnit) |
 | `tests/RobloxManager.TestHost` | Proceso auxiliar inofensivo sobre el que se prueban los límites |
 | `installer/RobloxManagerUltimate.iss` | Script de Inno Setup 6 |
 | `build.ps1` | Compila, prueba, publica y empaqueta |
@@ -136,8 +136,16 @@ Es la idea del «cap probe» de RobloxMultiHub (bajar el tope mientras se vigila
 - El **antikick** y **«Organizar ventanas»** siguen este orden. Las cuentas nuevas se añaden al final.
 - **Ordenar por nombre** (pide confirmación) las ordena por su nombre visible en orden natural: «Alt Farm 2» va antes que «Alt Farm 10». Al actualizar desde la 1.4.x las cuentas se numeran así la primera vez.
 
+### Elegir el monitor
+- **Cuentas → Abrir en** (o Ajustes → Ventanas e inicio): lista de los monitores conectados con su número, resolución, Hz y modelo, por ejemplo «Monitor 2 · 1920×1080 · 144 Hz · VG259». **Identificar** muestra el número de cada uno en su pantalla durante 3 segundos.
+- Con un monitor elegido, cada ventana de Roblox **nueva** se mueve allí al aparecer, conservando su tamaño si cabe (una maximizada sigue maximizada y una a pantalla completa sigue a pantalla completa). Se comprueba otra vez a los 3 s, porque Roblox puede devolver su ventana al último sitio mientras carga. Después puedes arrastrarla a donde quieras. Las que ya estaban abiertas no se mueven.
+- Se puede cambiar entre una cuenta y otra para repartirlas. **Organizar ventanas** junta todas las de Roblox en el monitor elegido.
+- **Automático** (por defecto): Roblox decide dónde abre, y «Organizar ventanas» usa el monitor donde está la app.
+- El monitor se recuerda por su identificador físico, no por su número. Si está desconectado se actúa como en automático y se vuelve a usar al conectarlo. Es propio de cada PC: no se sincroniza con el App Account.
+- Tiene en cuenta que cada monitor puede tener otra escala de Windows (100 %, 150 %…): tras mover la ventana se comprueba su tamaño y se corrige.
+
 ### Ventanas de Roblox
-- **Organizar ventanas** (Instancias y Ajustes → Ventanas e inicio): coloca todas las ventanas de Roblox en cuadrícula en la pantalla donde está la app, en el orden de la página Cuentas. Elige el número de columnas que deja la imagen 16:9 más grande (12 ventanas en 1920×1080 → 4×3). Restaura las ventanas minimizadas o maximizadas, compensa el borde invisible de Windows 10/11 para que se toquen sin huecos y no quita el foco a la ventana que estás usando. Usa `SetWindowPos`, lo mismo que arrastrar una ventana.
+- **Organizar ventanas** (Instancias y Ajustes → Ventanas e inicio): coloca todas las ventanas de Roblox en cuadrícula en el monitor elegido (en automático, en el que está la app), en el orden de la página Cuentas. Elige el número de columnas que deja la imagen 16:9 más grande (12 ventanas en 1920×1080 → 4×3). Restaura las ventanas minimizadas o maximizadas, compensa el borde invisible de Windows 10/11 para que se toquen sin huecos y no quita el foco a la ventana que estás usando. Usa `SetWindowPos`, lo mismo que arrastrar una ventana.
 - **Nombre de la cuenta en cada ventana** (Ajustes, desactivado por defecto): cada ventana pasa a llamarse «Roblox · cuenta» en la barra de tareas y en Alt+Tab (`WM_SETTEXT`). Al desactivarlo o cerrar la app vuelven a llamarse «Roblox».
 - **Organizar solas las ventanas nuevas** (Ajustes → Ventanas e inicio, desactivado por defecto): cuando aparece una ventana de Roblox nueva, a los 5 s se organizan todas. Cada ventana nueva reinicia la cuenta atrás, así que al abrir 12 cuentas seguidas se organizan una sola vez al final. Las ventanas que ya estaban abiertas al iniciar la app no cuentan como nuevas.
 - **Cerrar todas** (Instancias): pide confirmación y cierra cada ventana como si pulsaras la X.
@@ -214,7 +222,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - Se registran las excepciones no controladas, y al salir (incluso tras un error fatal) se liberan Jobs, PDH y la sesión ETW.
 - Los registros diarios están en `logs\` y no contienen secretos.
 
-## Pruebas (149, verificadas el 09/12/2026)
+## Pruebas (160, verificadas el 19/12/2026)
 - **Detección:** identidad estable, altas y bajas, procesos protegidos y PID reutilizados.
 - **RAM en uso (estilo RobloxMultiHub):** el tope mantiene la RAM bajo el límite sin administrador mientras el proceso sigue reservando memoria; el modo ligero cambia la prioridad según el foco; el optimizador encuentra el mínimo de un «juego» que usa 300 MB y deja el proceso como estaba; la migración 5 corrige límites peligrosos.
 - **RAM:** el límite estricto bloquea las asignaciones de verdad, se puede modificar y quitar, el límite del Job funciona, se pide confirmación por debajo del uso actual, «solo avisar» no impone nada y el Working Set se reporta como no estricto.
@@ -229,6 +237,7 @@ Tablas: `Accounts`, `Instances`, `Profiles`, `ResourceLimits` (historial de camb
 - **Idioma:** todos los textos de la interfaz tienen traducción al inglés con los mismos marcadores, no sobra ninguna traducción y el cambio de idioma cambia textos y formato de números. Los nombres en inglés de páginas y perfiles se muestran en español y los perfiles se guardan con su nombre original.
 - **Antikick:** orden de las ventanas según la página Cuentas (varias ventanas por cuenta, cuentas borradas y ventanas sin cuenta), frecuencia limitada por debajo de los 20 minutos de Roblox, número de clics izquierdos entre 1 y 10 y valores por defecto. Además se comprobó con dos ventanas reales (una minimizada): cada una recibió su clic derecho, su Espacio o sus 4 clics izquierdos exactos, la minimizada volvió a minimizarse y la ventana activa y el ratón quedaron como estaban. No se ha probado todavía con Roblox abierto.
 - **Bandeja del sistema (app real, con una carpeta de datos de prueba):** sin la opción, la X cierra la app; con la opción, la X y minimizar ocultan la ventana y la app sigue en marcha; al abrir la app otra vez, la ventana oculta vuelve al frente y la segunda copia se cierra sola.
+- **Elegir el monitor (app real, con ventanas de prueba en un monitor 4K al 150 % y otro Full HD al 100 %):** las ventanas nuevas (normal, maximizada, a pantalla completa y una que vuelve sola a su sitio a los 2,5 s) acaban en el monitor elegido con el tamaño correcto; una abierta antes que la app no se mueve; «Organizar solas» las coloca en cuadrícula exacta en ese monitor; con el monitor desconectado se quedan donde se abren. No se ha probado todavía con ventanas reales de Roblox.
 - **Copias de seguridad:** una copia por día con los datos completos (se comprueba abriéndola), nunca se queda un archivo a medias, se conservan las 7 más nuevas sin tocar otros archivos de la carpeta, y «Hacer copia ahora» sustituye la de ese día.
 - **Atajos, ventanas nuevas y saltar cuentas que ya juegan (app real, con datos de prueba):** los atajos se registran (en este PC Ctrl+Alt+M estaba ocupado por otro programa, por eso se usa Ctrl+Alt+R), el de abrir trae la ventana desde la bandeja y el del antikick lo cambia; la copia diaria se crea al abrir la app. No se ha probado todavía «Organizar solas» ni el salto de cuentas con ventanas reales de Roblox.
 - **Avisos de desconexión:** con líneas reales del registro de Roblox, un cambio de servidor no avisa, una desconexión real avisa una sola vez y solo pasados los 45 s, y una nueva caída tras volver a entrar avisa otra vez; una ventana congelada avisa a los 2 minutos, una vez por congelación; un cierre solo avisa si tenía ventana de juego, no lo pidió el usuario (Type 35) ni la app, y no era un Roblox de la bandeja. Webhook: solo direcciones oficiales de Discord (se rechazan http, otros dominios, otros puertos y rutas), mensaje JSON de máximo 2000 caracteres sin menciones, y los errores no incluyen la URL (contra un servidor simulado). No se ha probado todavía con una desconexión real de Roblox ni con un webhook real.

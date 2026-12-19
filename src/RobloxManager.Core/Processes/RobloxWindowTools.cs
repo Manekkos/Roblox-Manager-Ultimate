@@ -90,16 +90,114 @@ public static class RobloxWindowTools
                 ShowWindow(window, SW_SHOWNOACTIVATE);
             }
 
-            var cell = cells[i];
-            var (left, top, right, bottom) = InvisibleBorder(window);
-            if (SetWindowPos(window, IntPtr.Zero, cell.X - left, cell.Y - top, cell.Width + left + right, cell.Height + top + bottom,
-                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER))
+            if (PlaceVisible(window, cells[i]))
             {
                 moved++;
             }
         }
 
         return moved;
+    }
+
+    /// <summary>
+    /// Moves a window to a monitor without taking the focus, keeping its size and relative position (reduced only if it does not
+    /// fit). A maximized window stays maximized and a full-screen one stays full-screen, on the new monitor. Nothing happens if
+    /// the window is already there. Returns false when the window is gone, hung, minimized (left as it is) or Windows refused.
+    /// </summary>
+    public static bool MoveToMonitor(IntPtr window, ScreenMonitor monitor)
+    {
+        if (!IsWindow(window) || IsHungAppWindow(window) || IsIconic(window))
+        {
+            return false;
+        }
+
+        if (IsOnMonitor(window, monitor))
+        {
+            // A full-screen window can arrive with the size of its old, bigger monitor: make it fill this one.
+            return IsZoomed(window) || VisibleRect(window) is not { } there
+                   || (there.Width <= monitor.Bounds.Width && there.Height <= monitor.Bounds.Height)
+                   || PlaceVisible(window, monitor.Bounds);
+        }
+
+        bool maximized = IsZoomed(window);
+        if (!maximized && GetWindowRect(window, out var outer) && MonitorOf(window) is { } current && outer.Equals(current.rcMonitor))
+        {
+            return PlaceVisible(window, monitor.Bounds);
+        }
+
+        if (maximized)
+        {
+            ShowWindow(window, SW_SHOWNOACTIVATE); // a maximized window belongs to its monitor: restore, move, maximize
+        }
+
+        if (VisibleRect(window) is not { } visible)
+        {
+            return false;
+        }
+
+        bool moved = PlaceVisible(window, Relocate(visible, WorkAreaOf(window), monitor.WorkArea));
+        if (maximized)
+        {
+            ShowWindow(window, SW_MAXIMIZE);
+        }
+
+        return moved;
+    }
+
+    /// <summary>Same size and same relative position inside another work area; never bigger than it nor outside it.</summary>
+    public static ScreenRect Relocate(ScreenRect window, ScreenRect from, ScreenRect to)
+    {
+        int width = Math.Min(window.Width, to.Width);
+        int height = Math.Min(window.Height, to.Height);
+        return new ScreenRect(
+            to.X + Offset(window.X - from.X, from.Width - window.Width, to.Width - width),
+            to.Y + Offset(window.Y - from.Y, from.Height - window.Height, to.Height - height),
+            width, height);
+
+        // Share of the free space to the left of (above) the window, applied to the free space of the new monitor.
+        static int Offset(int before, int free, int newFree) =>
+            free <= 0 ? newFree / 2 : (int)Math.Round(newFree * Math.Clamp((double)before / free, 0, 1));
+    }
+
+    /// <summary>True when most of the window is on that monitor.</summary>
+    public static bool IsOnMonitor(IntPtr window, ScreenMonitor monitor) =>
+        !IsIconic(window) && MonitorOf(window) is { } current && current.rcMonitor.Left == monitor.Bounds.X && current.rcMonitor.Top == monitor.Bounds.Y;
+
+    /// <summary>
+    /// Puts the visible part of a window exactly in <paramref name="cell"/>. On a monitor with another scale (DPI) Windows resizes
+    /// the window and its border after the move, so the result is checked and corrected.
+    /// </summary>
+    private static bool PlaceVisible(IntPtr window, ScreenRect cell)
+    {
+        bool ok = false;
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            var (left, top, right, bottom) = InvisibleBorder(window);
+            ok = SetWindowPos(window, IntPtr.Zero, cell.X - left, cell.Y - top, cell.Width + left + right, cell.Height + top + bottom,
+                SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+            if (!ok || VisibleRect(window) is not { } now || now == cell)
+            {
+                break;
+            }
+        }
+
+        return ok;
+    }
+
+    private static ScreenRect? VisibleRect(IntPtr window)
+    {
+        if (DwmGetWindowAttribute(window, DWMWA_EXTENDED_FRAME_BOUNDS, out var r, Marshal.SizeOf<RECT>()) != 0 && !GetWindowRect(window, out r))
+        {
+            return null;
+        }
+
+        return new ScreenRect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+    }
+
+    private static MONITORINFO? MonitorOf(IntPtr window)
+    {
+        var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        return GetMonitorInfo(MonitorFromWindow(window, MONITOR_DEFAULTTOPRIMARY), ref info) ? info : null;
     }
 
     /// <summary>Current title of a window ("" if it has none or no longer exists).</summary>
@@ -142,6 +240,7 @@ public static class RobloxWindowTools
         return (Clamp(visible.Left - outer.Left), Clamp(visible.Top - outer.Top), Clamp(outer.Right - visible.Right), Clamp(outer.Bottom - visible.Bottom));
     }
 
+    private const int SW_MAXIMIZE = 3;
     private const int SW_SHOWNOACTIVATE = 4;
     private const uint SWP_NOZORDER = 0x0004;
     private const uint SWP_NOACTIVATE = 0x0010;

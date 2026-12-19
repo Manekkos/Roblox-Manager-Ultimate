@@ -244,6 +244,11 @@
                         </DockPanel>
                     </StackPanel>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock Text="{l:Tr 'Monitor para las ventanas de Roblox'}" Style="{StaticResource LabelText}" />
+                        <ComboBox DisplayMemberPath="Name" Margin="0,6,0,0" ToolTip="{Binding Windows.SelectedMonitor.Name}"
+                                  ItemsSource="{Binding Windows.MonitorOptions}" SelectedItem="{Binding Windows.SelectedMonitor, Mode=TwoWay}" />
+                        <Button Content="{l:Tr 'Identificar'}" Command="{Binding Windows.IdentifyMonitorsCommand}" HorizontalAlignment="Left" Margin="0,8,0,18"
+                                ToolTip="{l:Tr 'Muestra el número de cada monitor en su pantalla durante 3 segundos'}" />
                         <Button Command="{Binding Windows.ArrangeCommand}" HorizontalAlignment="Stretch">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xF0E2;" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,8,0" />
@@ -251,7 +256,7 @@
                             </StackPanel>
                         </Button>
                         <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
-                                   Text="{l:Tr 'Coloca todas las ventanas de Roblox en cuadrícula en la pantalla donde está esta app, en el orden de la página Cuentas (que puedes cambiar con las flechas).'}" />
+                                   Text="{l:Tr 'Coloca todas las ventanas de Roblox en cuadrícula en el monitor elegido (en automático, en el que está esta app), en el orden de la página Cuentas (que puedes cambiar con las flechas).'}" />
                     </StackPanel>
                 </Grid>
             </Border>

@@ -38,7 +38,7 @@
                     </StackPanel>
                 </Button>
                 <Button Command="{Binding Windows.ArrangeCommand}" Margin="0,0,8,0"
-                        ToolTip="{l:Tr 'Coloca todas las ventanas de Roblox en cuadrícula, en el orden de la página Cuentas, en la pantalla donde está esta app'}">
+                        ToolTip="{l:Tr 'Coloca todas las ventanas de Roblox en cuadrícula, en el orden de la página Cuentas, en el monitor elegido (en automático, en el que está esta app)'}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xF0E2;" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,8,0" />
                         <TextBlock Text="{l:Tr 'Organizar ventanas'}" />
